@@ -10,9 +10,9 @@ import 'rig_paint.dart';
 abstract final class PipelinePainter {
   static final _funnel = Path();
 
-  static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double t) {
+  static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double shownQueue) {
     _tokenizer(canvas, l.tokenizer, f, p);
-    _queue(canvas, l.queueZone, f, p);
+    _queue(canvas, l.queueZone, f, p, shownQueue);
     _users(canvas, l.users, f, p);
   }
 
@@ -31,7 +31,7 @@ abstract final class PipelinePainter {
     );
   }
 
-  static void _queue(Canvas canvas, Rect r, RigFrame f, RigPaint p) {
+  static void _queue(Canvas canvas, Rect r, RigFrame f, RigPaint p, double shownQueue) {
     final s = p.s;
     final green = p.c.moneyLine;
 
@@ -69,7 +69,7 @@ abstract final class PipelinePainter {
     canvas.drawPath(_funnel, p.stroke(green, 1.5));
 
     // Blue column in the middle rises with queueFill.
-    final frac = f.queueCap <= 0 ? 0.0 : (f.queueFill / f.queueCap).clamp(0.0, 1.0);
+    final frac = f.queueCap <= 0 ? 0.0 : (shownQueue / f.queueCap).clamp(0.0, 1.0);
     final colW = nb * 0.55;
     final colH = (bottom - top - 6 * s) * frac;
     if (colH > 0.5) {

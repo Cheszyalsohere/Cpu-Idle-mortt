@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../theme/tokens.dart';
 import '../widgets/billing_row.dart';
 import '../widgets/contract_bar.dart';
 import '../widgets/goal_strip.dart';
+import '../widgets/money_flow.dart';
 import '../widgets/rig_view.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/upgrade_panel.dart';
@@ -13,13 +15,20 @@ class RigScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(children: [
-      TopBar(),
-      BillingRow(),
-      Expanded(child: RigView()),
-      ContractBar(),
-      GoalStrip(),
-      UpgradePanel(),
+    final sc = context.sc;
+    return Column(children: [
+      // Top bar + billing row, with "$" flowing from billing to the wallet on top.
+      SizedBox(
+        height: 92 * sc,
+        child: const Stack(children: [
+          Column(children: [TopBar(), BillingRow()]),
+          Positioned.fill(child: MoneyFlow()),
+        ]),
+      ),
+      const Expanded(child: RigView()),
+      const ContractBar(),
+      const GoalStrip(),
+      const UpgradePanel(),
     ]);
   }
 }

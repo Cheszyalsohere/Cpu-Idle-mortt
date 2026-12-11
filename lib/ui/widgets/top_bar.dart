@@ -52,11 +52,17 @@ class TopBar extends ConsumerWidget {
               children: [
                 GestureDetector(
                   onTap: () => showSoon(context, 'Bench'),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.speed, size: 14 * sc, color: c.clock),
-                    SizedBox(width: 3 * sc),
-                    Text(Fmt.compact(bench), style: Tokens.mono(size: 12 * sc, color: c.text)),
-                  ]),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.speed, size: 14 * sc, color: c.clock),
+                      SizedBox(width: 3 * sc),
+                      Text(
+                        Fmt.compact(bench),
+                        style: Tokens.mono(size: 12 * sc, color: c.text),
+                      ),
+                    ],
+                  ),
                 ),
                 SizedBox(height: 3 * sc),
                 GemCount(v.s.gems),
@@ -68,10 +74,16 @@ class TopBar extends ConsumerWidget {
                 children: [
                   GestureDetector(
                     onTap: () => showSoon(context, 'Board'),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(node, style: Tokens.mono(size: 12 * sc, color: c.cyan, weight: FontWeight.w700)),
-                      Icon(Icons.arrow_drop_down, size: 16 * sc, color: c.cyan),
-                    ]),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          node,
+                          style: Tokens.mono(size: 12 * sc, color: c.cyan, weight: FontWeight.w700),
+                        ),
+                        Icon(Icons.arrow_drop_down, size: 16 * sc, color: c.cyan),
+                      ],
+                    ),
                   ),
                   const Caps('INCOME / MNT', size: 9),
                   Text(
@@ -81,7 +93,7 @@ class TopBar extends ConsumerWidget {
                 ],
               ),
             ),
-            _Wallet(cash: v.s.cash, perSec: v.incomePerSec),
+            _Wallet(cash: v.s.cash),
           ],
         ),
       ),
@@ -90,9 +102,8 @@ class TopBar extends ConsumerWidget {
 }
 
 class _Wallet extends StatelessWidget {
-  const _Wallet({required this.cash, required this.perSec});
+  const _Wallet({required this.cash});
   final double cash;
-  final double perSec;
 
   @override
   Widget build(BuildContext context) {
@@ -110,17 +121,25 @@ class _Wallet extends StatelessWidget {
             borderRadius: BorderRadius.circular(Tokens.rPill),
             border: Border.all(color: c.moneyLine, width: 1.5),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.account_balance_wallet_outlined, size: 15 * sc, color: c.money),
-            SizedBox(width: 5 * sc),
-            Text(Fmt.money(cash), style: Tokens.mono(size: 15 * sc, color: c.money, weight: FontWeight.w700)),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.account_balance_wallet_outlined, size: 15 * sc, color: c.money),
+              SizedBox(width: 5 * sc),
+              // Running balance: eases toward the real value each tick (10, animasi lain).
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: cash),
+                duration: const Duration(milliseconds: 250),
+                builder: (_, value, _) => Text(
+                  Fmt.money(value),
+                  style: Tokens.mono(size: 15 * sc, color: c.money, weight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
         ),
-        SizedBox(height: 2 * sc),
-        Text(
-          '+${Fmt.money(perSec)}/s',
-          style: Tokens.mono(size: 10 * sc, color: c.textMuted, weight: FontWeight.w500),
-        ),
+        // Room for the floating "+$x" drawn by MoneyFlow.
+        SizedBox(height: 14 * sc),
       ],
     );
   }

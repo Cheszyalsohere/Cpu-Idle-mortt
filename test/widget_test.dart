@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flame/game.dart';
 import 'package:silicon_rise/app.dart';
+import 'package:silicon_rise/game/rig_game.dart';
 import 'package:silicon_rise/state/game_controller.dart';
 
 void main() {
@@ -50,5 +52,16 @@ void main() {
     await tester.pump();
     expect(find.text('Global: Segera'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('rig particles run inside the Flame game', (tester) async {
+    await boot(tester);
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final game = tester.widget<GameWidget<RigGame>>(find.byType(GameWidget<RigGame>)).game!;
+    expect(game.size.x, greaterThan(0));
+    expect(game.packets.emitters, isNotEmpty);
+    expect(game.packets.activeCount, greaterThan(0));
   });
 }

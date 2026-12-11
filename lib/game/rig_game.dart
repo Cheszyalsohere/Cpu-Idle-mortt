@@ -13,6 +13,7 @@ import 'components/pipeline_painter.dart';
 import 'components/rig_paint.dart';
 import 'components/side_panels.dart';
 import 'layout.dart';
+import 'particles/packet_system.dart';
 import 'rig_frame.dart';
 
 /// What a tap on the rig hit. Clusters select; everything else opens the Kamus entry.
@@ -43,6 +44,10 @@ class RigGame extends FlameGame {
   double time = 0;
   double fanAngle = 0;
 
+  /// Queue fill shown on screen, eased toward the sim value.
+  double shownQueue = 0;
+  final packets = PacketSystem();
+
   RigColors get colors => _colors;
   set colors(RigColors c) {
     if (identical(c, _colors)) return;
@@ -64,6 +69,9 @@ class RigGame extends FlameGame {
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
+    // GameWidget calls this on every rebuild; only drop cached layout when the size changes.
+    final l = _layout;
+    if (l != null && l.size.width == size.x && l.size.height == size.y) return;
     _layout = null;
     _paint = null;
   }
@@ -75,6 +83,12 @@ class RigGame extends FlameGame {
     // Fan speed follows heat load (temp relative to limit).
     final load = ((frame.temp - Balance.tempBase) / (frame.tempLimit - Balance.tempBase)).clamp(0.1, 1.5);
     fanAngle = (fanAngle + dt * (2 + 10 * load)) % (2 * math.pi);
+    shownQueue += (frame.queueFill - shownQueue) * math.min(1, dt * 6);
+    if (size.x <= 0 || size.y <= 0) return;
+    packets
+      ..ensurePaths(layout, frame.clusters.length)
+      ..setRates(frame)
+      ..update(dt);
   }
 
   /// Hit-test a point in game coordinates.
@@ -129,7 +143,8 @@ class _RigBoard extends PositionComponent with HasGameReference<RigGame>, TapCal
     final f = g.frame;
     SidePanels.paint(canvas, l, f, p, g.time);
     ClusterPainter.paint(canvas, l, f, p, g.time);
-    PipelinePainter.paint(canvas, l, f, p, g.time);
+    PipelinePainter.paint(canvas, l, f, p, g.shownQueue);
     CoolingPainter.paint(canvas, l, f, p, g.fanAngle);
+    g.packets.render(canvas, p);
   }
 }
