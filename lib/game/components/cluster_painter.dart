@@ -1,0 +1,121 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import '../../core/economy/format.dart';
+import '../layout.dart';
+import '../rig_frame.dart';
+import 'rig_paint.dart';
+
+/// Center top: cluster labels, cluster columns with 2×8 core cells, locked socket, buffers.
+abstract final class ClusterPainter {
+  static const rows = 8;
+  static const cols = 2;
+  static const bufferCells = 6;
+
+  static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double t) {
+    final n = f.clusters.length;
+
+    // Labels "C1 16  C2 16  C3 8".
+    for (var i = 0; i < n; i++) {
+      final slot = l.clusterSlot(i, n);
+      p.text(
+        canvas,
+        'C${i + 1} ${f.clusters[i].cores}',
+        Offset(slot.center.dx, l.clusterLabels.top),
+        p.style(9.5, i == f.selected ? p.c.selected : p.c.textDim),
+        align: 0.5,
+      );
+    }
+
+    for (var i = 0; i < n; i++) {
+      _cluster(canvas, l.clusterSlot(i, n), f.clusters[i], i, i == f.selected, p, t);
+      _buffer(canvas, l.bufferSlot(i, n), f, p);
+    }
+
+    if (f.nextClusterPrice != null) {
+      final r = l.clusterSlot(n, n);
+      p.panel(canvas, r, p.c.cluster, dashed: true, tint: 0.03);
+      canvas.save();
+      canvas.translate(r.center.dx, r.center.dy);
+      canvas.rotate(-math.pi / 2);
+      p.text(
+        canvas,
+        'C${n + 1}  ${Fmt.money(f.nextClusterPrice!)}',
+        Offset.zero,
+        p.style(9, p.c.textDim),
+        align: 0.5,
+        vAlign: 0.5,
+      );
+      canvas.restore();
+    }
+  }
+
+  static void _cluster(Canvas canvas, Rect r, ClusterFrame cl, int index, bool selected, RigPaint p, double t) {
+    final s = p.s;
+    final color = selected ? p.c.selected : p.c.cluster;
+    p.panel(canvas, r, color, tint: selected ? 0.08 : 0.06);
+
+    final grid = r.deflate(5 * s);
+    final gridBottom = grid.bottom - 12 * s;
+    final cw = (grid.width - (cols - 1) * 3 * s) / cols;
+    final ch = (gridBottom - grid.top - (rows - 1) * 3 * s) / rows;
+    final cell = math.min(cw, ch * 1.6);
+    final x0 = grid.center.dx - (cols * cell + (cols - 1) * 3 * s) / 2;
+
+    // Cores fill from the bottom; the slot after the last core shows "+".
+    for (var k = 0; k < rows * cols; k++) {
+      final row = rows - 1 - k ~/ cols;
+      final col = k % cols;
+      final rect = Rect.fromLTWH(x0 + col * (cell + 3 * s), grid.top + row * (ch + 3 * s), cell, ch);
+      final rr = RRect.fromRectAndRadius(rect, Radius.circular(2 * s));
+      if (k < cl.cores) {
+        // Random-looking blink per core: opacity 1 ↔ 0.45 (light: 0.55), period 0.9–2 s.
+        final period = 0.9 + ((index * 16 + k) * 0.37 % 1.1);
+        final phase = (index * 7 + k * 13) * 0.61;
+        final wave = 0.5 + 0.5 * math.sin((t / period + phase) * 2 * math.pi);
+        final lo = p.c.isDark ? 0.45 : 0.55;
+        final a = lo + (1 - lo) * wave;
+        canvas.drawRRect(rr, p.fill(p.c.coreFill.withValues(alpha: a)));
+        canvas.drawRRect(rr, p.stroke(p.c.coreBorder.withValues(alpha: a), 1));
+      } else if (k == cl.cores) {
+        canvas.drawRRect(rr, p.stroke(p.c.coreBorder.withValues(alpha: 0.5), 1));
+        final m = rect.center;
+        final h = math.min(rect.width, rect.height) * 0.22;
+        final pl = p.stroke(p.c.coreBorder, 1.2);
+        canvas
+          ..drawLine(m.translate(-h, 0), m.translate(h, 0), pl)
+          ..drawLine(m.translate(0, -h), m.translate(0, h), pl);
+      } else {
+        canvas.drawRRect(rr, p.stroke(p.c.divider, 1));
+      }
+    }
+
+    p.text(
+      canvas,
+      '${Fmt.compact(cl.tok)} tok/s',
+      Offset(r.center.dx, r.bottom - 14 * s),
+      p.style(8, cl.memoryBound ? p.c.hbm : p.c.textDim, weight: FontWeight.w600),
+      align: 0.5,
+      maxWidth: r.width - 4 * s,
+    );
+  }
+
+  static void _buffer(Canvas canvas, Rect r, RigFrame f, RigPaint p) {
+    final s = p.s;
+    final full = f.buffersFull;
+    final lit = full ? bufferCells : (f.bufferLoad * bufferCells).round().clamp(0, bufferCells);
+    final g = 2 * s;
+    final row = Rect.fromLTWH(r.left + 2 * s, r.top, r.width - 4 * s, 7 * s);
+    final w = (row.width - (bufferCells - 1) * g) / bufferCells;
+    for (var i = 0; i < bufferCells; i++) {
+      final cell = RRect.fromRectAndRadius(
+        Rect.fromLTWH(row.left + i * (w + g), row.top, w, row.height),
+        Radius.circular(1.5 * s),
+      );
+      canvas.drawRRect(cell, p.fill(i < lit ? (full ? p.c.danger : p.c.token) : p.c.divider));
+    }
+    if (full) {
+      p.label(canvas, 'PENUH', Offset(r.center.dx, row.bottom + 2 * s), p.c.danger, size: 7.5, align: 0.5);
+    }
+  }
+}

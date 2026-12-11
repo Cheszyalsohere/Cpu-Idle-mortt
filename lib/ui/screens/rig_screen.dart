@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/billing_row.dart';
 import '../widgets/contract_bar.dart';
 import '../widgets/goal_strip.dart';
-import '../widgets/rig_placeholder.dart';
+import '../widgets/rig_view.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/upgrade_panel.dart';
 
@@ -16,7 +16,7 @@ class RigScreen extends StatelessWidget {
     return const Column(children: [
       TopBar(),
       BillingRow(),
-      Expanded(child: RigPlaceholder()),
+      Expanded(child: RigView()),
       ContractBar(),
       GoalStrip(),
       UpgradePanel(),
