@@ -1,0 +1,148 @@
+// All balancing numbers live here (CLAUDE.md section 6). Pure Dart.
+//
+// Values are starting points; tune them via balance_sim_test.dart (M9).
+
+enum NodeType { n7, n5, n3, n2 }
+
+extension NodeTypeLabel on NodeType {
+  String get label => const ['7NM', '5NM', '3NM', '2NM'][index];
+}
+
+/// Per-node constants (6.5, 6.8, 6.9, 6.10).
+class NodeSpec {
+  const NodeSpec({
+    required this.tokPerReq,
+    required this.tokPerCoreGHz,
+    required this.hbmBase,
+    required this.wPerCore,
+    required this.psuBase,
+    required this.coolBase,
+    required this.tempLimit,
+    required this.billingPerTok,
+    required this.baseDemand,
+    required this.uplinkBase,
+    required this.costMult,
+    required this.clockStep,
+    required this.npuBase,
+    required this.jobBase,
+    required this.unlockIncomePerMin,
+    required this.socketPrice,
+    required this.buildSeconds,
+  });
+
+  final int tokPerReq;
+  final double tokPerCoreGHz;
+  final double hbmBase;
+  final double wPerCore;
+  final double psuBase;
+  final double coolBase;
+  final double tempLimit;
+  final double billingPerTok;
+  final double baseDemand;
+  final double uplinkBase;
+  final double costMult;
+
+  /// GHz added per clock level.
+  final double clockStep;
+  final double npuBase;
+
+  /// Requests needed for job 0 on this node; job i needs jobBase * jobGrowth^i.
+  final double jobBase;
+
+  /// Requirements to build THIS node (ignored for 7nm, which starts unlocked).
+  final double unlockIncomePerMin;
+  final double socketPrice;
+  final double buildSeconds;
+}
+
+abstract final class Balance {
+  static const startCash = 50.0;
+  static const startCores = 2;
+  static const newClusterCores = 2;
+  static const maxCores = 16;
+  static const maxClusters = 4;
+  static const baseFans = 2;
+  static const maxFans = 8;
+
+  static const nodes = <NodeType, NodeSpec>{
+    NodeType.n7: NodeSpec(
+      tokPerReq: 7, tokPerCoreGHz: 6, hbmBase: 60, wPerCore: 60,
+      psuBase: 1000, coolBase: 400, tempLimit: 83, billingPerTok: 0.010,
+      baseDemand: 8, uplinkBase: 10, costMult: 1, clockStep: 0.05,
+      npuBase: 20, jobBase: 400,
+      unlockIncomePerMin: 0, socketPrice: 0, buildSeconds: 0,
+    ),
+    NodeType.n5: NodeSpec(
+      tokPerReq: 6, tokPerCoreGHz: 14, hbmBase: 160, wPerCore: 45,
+      psuBase: 4000, coolBase: 1600, tempLimit: 85, billingPerTok: 0.060,
+      baseDemand: 80, uplinkBase: 100, costMult: 300, clockStep: 0.05,
+      npuBase: 60, jobBase: 6000,
+      unlockIncomePerMin: 2000, socketPrice: 9000, buildSeconds: 20 * 60,
+    ),
+    NodeType.n3: NodeSpec(
+      tokPerReq: 5, tokPerCoreGHz: 32, hbmBase: 420, wPerCore: 32,
+      psuBase: 15000, coolBase: 6000, tempLimit: 88, billingPerTok: 0.35,
+      baseDemand: 900, uplinkBase: 1100, costMult: 1e5, clockStep: 0.05,
+      npuBase: 180, jobBase: 80000,
+      unlockIncomePerMin: 300000, socketPrice: 3e6, buildSeconds: 6 * 3600,
+    ),
+    NodeType.n2: NodeSpec(
+      tokPerReq: 4, tokPerCoreGHz: 75, hbmBase: 1100, wPerCore: 24,
+      psuBase: 60000, coolBase: 25000, tempLimit: 90, billingPerTok: 2.0,
+      baseDemand: 10000, uplinkBase: 12000, costMult: 4e7, clockStep: 0.05,
+      npuBase: 600, jobBase: 1e6,
+      unlockIncomePerMin: 40e6, socketPrice: 1.2e9, buildSeconds: 24 * 3600,
+    ),
+  };
+
+  static NodeSpec spec(NodeType n) => nodes[n]!;
+
+  // --- 6.1 pipeline ---
+  static const demandGrowthPerJob = 1.25;
+  static const uplinkGrowth = 1.15;
+  static const clockBaseGHz = 1.0;
+  static const hbmGrowth = 1.15;
+  static const psuGrowth = 1.20;
+  static const coolingPerFan = 0.25;
+  static const tempBase = 30.0;
+  static const tempScale = 40.0;
+  static const radiatorStep = 3.0;
+  static const throttleHysteresis = 8.0;
+  static const throttleFactor = 0.55;
+
+  // --- 6.2 queue ---
+  static const queueBase = 8;
+  static const queueStep = 4;
+
+  // --- 6.3 money / jobs ---
+  static const jobCompletionBonusSeconds = 120.0;
+  static const jobsPerChip = 10;
+  static const jobGrowth = 2.2;
+
+  /// Zero-based job steps that are a choice between two jobs ("ATAU").
+  static const jobChoiceSteps = {2, 4, 6, 8};
+
+  // --- 6.10 NPU ---
+  static const aiShare = 0.30;
+  static const npuGrowth = 1.05;
+
+  // --- 6.14 boosts ---
+  static const boostAddSeconds = 5 * 60.0;
+  static const boostMaxSeconds = 60 * 60.0;
+  static const incomeBoostMult = 2.0;
+  static const jobsBoostMult = 2.0;
+
+  // --- 7 offline ---
+  static const offlineBaseCapSeconds = 8 * 3600.0;
+  static const offlineMaxCapSeconds = 24 * 3600.0;
+  static const offlineWindowStepSeconds = 30 * 60.0;
+  static const offlineStepSeconds = 60.0;
+  static const welcomeBackMinSeconds = 60.0;
+
+  // --- 6.7 research ---
+  static const researchMaxLevel = 50;
+  static const researchCostGrowth = 1.2;
+  static const researchTimeGrowth = 1.08;
+  static const researchSlotGemCost = [0, 30, 150, 400, 1000]; // slot 1..5
+  static const researchSpeedMaxReduction = 0.40;
+}

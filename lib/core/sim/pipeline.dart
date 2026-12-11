@@ -1,0 +1,168 @@
+// Capacity of each pipeline stage for one chip (CLAUDE.md 6.1, 6.4, 6.10). Pure Dart.
+
+import 'dart:math' as math;
+
+import '../balance.dart';
+import '../models/chip_state.dart';
+import '../models/game_state.dart';
+import '../models/research.dart';
+
+enum Bottleneck { none, ingress, compute, memory, power, thermal, npu }
+
+class ClusterCapacity {
+  const ClusterCapacity({
+    required this.clockGHz,
+    required this.computeTok,
+    required this.hbmTok,
+    required this.watts,
+  });
+  final double clockGHz;
+  final double computeTok;
+  final double hbmTok;
+  final double watts;
+  double get tok => math.min(computeTok, hbmTok);
+  bool get memoryBound => hbmTok < computeTok;
+}
+
+/// Static capacities of a chip for the current levels (no queue state).
+class ChipCapacity {
+  const ChipCapacity({
+    required this.demand,
+    required this.uplinkCap,
+    required this.tokPerReq,
+    required this.clusters,
+    required this.watts,
+    required this.psuCap,
+    required this.powerFactor,
+    required this.coolingCap,
+    required this.fanCount,
+    required this.temp,
+    required this.tempLimit,
+    required this.thermalFactor,
+    required this.clusterTokCap,
+    required this.npuTok,
+    required this.serviceTok,
+  });
+
+  final double demand;
+  final double uplinkCap;
+  final int tokPerReq;
+  final List<ClusterCapacity> clusters;
+  final double watts;
+  final double psuCap;
+  final double powerFactor;
+  final double coolingCap;
+  final int fanCount;
+  final double temp;
+  final double tempLimit;
+  final double thermalFactor;
+
+  /// Tokens/s all clusters can process after power & thermal factors.
+  final double clusterTokCap;
+
+  /// NPU tokens/s (0 if no NPU).
+  final double npuTok;
+
+  /// Total tokens/s the chip can serve (clusters + NPU on the AI share).
+  final double serviceTok;
+
+  double get admitted => math.min(demand, uplinkCap);
+  double get serviceReq => serviceTok / tokPerReq;
+  double get rawComputeTok => clusters.fold(0.0, (a, c) => a + c.computeTok);
+  double get rawHbmTok => clusters.fold(0.0, (a, c) => a + c.hbmTok);
+}
+
+abstract final class Pipeline {
+  static double clockGHz(ChipState c, int clockLv) => Balance.clockBaseGHz + c.spec.clockStep * clockLv;
+
+  static double demand(ChipState c) =>
+      c.spec.baseDemand * math.pow(Balance.demandGrowthPerJob, c.contractIndex.clamp(0, Balance.jobsPerChip));
+
+  static double uplinkCap(ChipState c, ResearchState r) =>
+      c.spec.uplinkBase *
+      math.pow(Balance.uplinkGrowth, c.uplinkLv) *
+      (1 + r.effect(ResearchId.admissionControl));
+
+  static int queueCap(ChipState c) => Balance.queueBase + Balance.queueStep * c.queueLv;
+
+  static int fanCount(ChipState c) => math.min(Balance.baseFans + c.fanLv, Balance.maxFans);
+
+  static double tempLimit(ChipState c) => c.spec.tempLimit + Balance.radiatorStep * c.radiatorLv;
+
+  static double npuTok(ChipState c) =>
+      c.npuLv <= 0 ? 0 : c.spec.npuBase * math.pow(Balance.npuGrowth, c.npuLv - 1);
+
+  static ChipCapacity capacity(ChipState c, GameState s, {required bool throttled}) {
+    final spec = c.spec;
+    final r = s.research;
+    final kernel = 1 + r.effect(ResearchId.kernelFusion);
+    final quant = 1 + r.effect(ResearchId.quantization);
+    final underVolt = (1 - r.effect(ResearchId.undervolting)).clamp(0.2, 1.0);
+
+    final clusters = <ClusterCapacity>[];
+    var watts = 0.0;
+    for (final cl in c.clusters) {
+      final ghz = clockGHz(c, cl.clockLv);
+      final w = cl.cores * spec.wPerCore * ghz * ghz * underVolt;
+      clusters.add(ClusterCapacity(
+        clockGHz: ghz,
+        computeTok: cl.cores * ghz * spec.tokPerCoreGHz * kernel,
+        hbmTok: spec.hbmBase * math.pow(Balance.hbmGrowth, cl.hbmLv) * quant,
+        watts: w,
+      ));
+      watts += w;
+    }
+
+    final psuCap = spec.psuBase * math.pow(Balance.psuGrowth, c.psuLv);
+    final powerFactor = watts <= psuCap ? 1.0 : psuCap / watts;
+    final drawn = math.min(watts, psuCap);
+
+    final fans = fanCount(c);
+    final coolingCap =
+        spec.coolBase * (1 + Balance.coolingPerFan * fans) * (1 + r.effect(ResearchId.heatsinkDesign));
+    final temp = Balance.tempBase + (drawn / coolingCap) * Balance.tempScale;
+    final coolingBoost = s.boostActive(BoostType.cooling);
+    final thermalFactor = (throttled && !coolingBoost) ? Balance.throttleFactor : 1.0;
+
+    final clusterTokCap = clusters.fold(0.0, (a, cl) => a + cl.tok) * powerFactor * thermalFactor;
+    final npu = npuTok(c);
+    // NPU only handles the AI share of tokens: T = min(C / (1 - a), C + npu).
+    final serviceTok = npu <= 0
+        ? clusterTokCap
+        : math.min(clusterTokCap / (1 - Balance.aiShare), clusterTokCap + npu);
+
+    return ChipCapacity(
+      demand: demand(c),
+      uplinkCap: uplinkCap(c, r),
+      tokPerReq: spec.tokPerReq,
+      clusters: clusters,
+      watts: watts,
+      psuCap: psuCap,
+      powerFactor: powerFactor,
+      coolingCap: coolingCap,
+      fanCount: fans,
+      temp: temp,
+      tempLimit: tempLimit(c),
+      thermalFactor: thermalFactor,
+      clusterTokCap: clusterTokCap,
+      npuTok: npu,
+      serviceTok: serviceTok,
+    );
+  }
+
+  /// Which stage limits throughput right now (6.4). [none] when demand is fully served.
+  static Bottleneck bottleneck(ChipCapacity cap) {
+    const eps = 1e-9;
+    final serviceReq = cap.serviceReq;
+    // Everything users send gets through and served → no bottleneck.
+    if (cap.demand <= cap.uplinkCap + eps && cap.demand <= serviceReq + eps) return Bottleneck.none;
+    // Uplink is the tightest stage.
+    if (cap.uplinkCap < cap.demand && cap.uplinkCap <= serviceReq + eps) return Bottleneck.ingress;
+    // Service side is limiting: find out why.
+    if (cap.powerFactor < 1) return Bottleneck.power;
+    if (cap.thermalFactor < 1) return Bottleneck.thermal;
+    if (cap.rawHbmTok < cap.rawComputeTok) return Bottleneck.memory;
+    if (cap.npuTok > 0 && cap.serviceTok >= cap.clusterTokCap + cap.npuTok - eps) return Bottleneck.npu;
+    return Bottleneck.compute;
+  }
+}
