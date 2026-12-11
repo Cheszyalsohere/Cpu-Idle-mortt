@@ -1,0 +1,336 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/economy/format.dart';
+import '../../core/economy/preview.dart';
+import '../../core/models/upgrade.dart';
+import '../../core/sim/status.dart';
+import '../../state/game_controller.dart';
+import '../theme/tokens.dart';
+import 'common.dart';
+
+/// Tab row (40) + horizontally scrolling upgrade cards (124) (8.1).
+class UpgradePanel extends ConsumerStatefulWidget {
+  const UpgradePanel({super.key});
+
+  @override
+  ConsumerState<UpgradePanel> createState() => _UpgradePanelState();
+}
+
+class _UpgradePanelState extends ConsumerState<UpgradePanel> {
+  UpgradeTab _tab = UpgradeTab.compute;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = ref.watch(gameProvider);
+    final c = context.rig;
+    final sc = context.sc;
+    final chip = v.s.chips[v.s.activeChip];
+    final tabs = UpgradeTab.values.where((t) => Preview.tabVisible(v.s, v.s.activeChip, t)).toList();
+    if (!tabs.contains(_tab)) _tab = UpgradeTab.compute;
+    final hotTab = Status.tabOf(v.status);
+    final fixes = Status.fixes(v.status);
+    final badged = fixes.where((id) => !Preview.of(v.s, v.s.activeChip, id).maxed).firstOrNull;
+    final ids = Preview.tab(_tab);
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 40 * sc,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12 * sc, vertical: 5 * sc),
+            child: Row(
+              children: [
+                _TabButton(
+                  label: 'C${chip.selectedCluster + 1}',
+                  active: false,
+                  color: c.selected,
+                  width: 48,
+                  onTap: () => ref.read(gameProvider.notifier).nextCluster(),
+                  dots: chip.clusters.length,
+                  dotIndex: chip.selectedCluster,
+                ),
+                for (final t in tabs) ...[
+                  SizedBox(width: 6 * sc),
+                  Expanded(
+                    child: _TabButton(
+                      label: t.name.toUpperCase(),
+                      active: t == _tab,
+                      color: c.cyan,
+                      hot: t == hotTab,
+                      onTap: () => setState(() => _tab = t),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 124 * sc,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: 12 * sc),
+            itemCount: ids.length,
+            separatorBuilder: (_, _) => SizedBox(width: 8 * sc),
+            itemBuilder: (_, i) => SizedBox(
+              width: 177 * sc,
+              child: _UpgradeCard(
+                preview: Preview.of(v.s, v.s.activeChip, ids[i]),
+                cash: v.s.cash,
+                clusterTag: Upgrades.def(ids[i]).scope == UpgradeScope.cluster ? 'C${chip.selectedCluster + 1}' : null,
+                bottleneck: ids[i] == badged,
+                onBuy: () => ref.read(gameProvider.notifier).buy(ids[i]),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({
+    required this.label,
+    required this.active,
+    required this.color,
+    required this.onTap,
+    this.hot = false,
+    this.width,
+    this.dots = 0,
+    this.dotIndex = 0,
+  });
+
+  final String label;
+  final bool active;
+  final Color color;
+  final VoidCallback onTap;
+  final bool hot;
+  final double? width;
+  final int dots;
+  final int dotIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.rig;
+    final sc = context.sc;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: width == null ? null : width! * sc,
+          decoration: BoxDecoration(
+            color: active ? color : Colors.transparent,
+            borderRadius: BorderRadius.circular(8 * sc),
+            border: Border.all(color: active ? color : (dots > 0 ? color : c.cardBorder), width: 1.5),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    style: Tokens.mono(
+                      size: 11 * sc,
+                      weight: FontWeight.w700,
+                      color: active ? c.onCyan : (dots > 0 ? color : c.textDim),
+                    ),
+                  ),
+                  if (dots > 1)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < dots; i++)
+                          Container(
+                            width: 4 * sc,
+                            height: 4 * sc,
+                            margin: EdgeInsets.symmetric(horizontal: 1.5 * sc, vertical: 2 * sc),
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: i == dotIndex ? color : c.divider),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+              if (hot)
+                Positioned(
+                  top: 4 * sc,
+                  right: 5 * sc,
+                  child: Container(
+                    width: 7 * sc,
+                    height: 7 * sc,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: c.bottleneck),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String upgradeName(UpgradeId id) => switch (id) {
+  UpgradeId.cores => 'CORES',
+  UpgradeId.clock => 'CLOCK',
+  UpgradeId.clusterSlot => 'CLUSTER',
+  UpgradeId.fan => 'FAN',
+  UpgradeId.radiator => 'RADIATOR',
+  UpgradeId.psu => 'PSU',
+  UpgradeId.uplink => 'UPLINK',
+  UpgradeId.memory => 'MEMORY',
+  UpgradeId.queue => 'ANTREAN',
+  UpgradeId.npu => 'NPU',
+};
+
+String formatPreview(double v, PreviewUnit u) => switch (u) {
+  PreviewUnit.count || PreviewUnit.slots => v.round().toString(),
+  PreviewUnit.ghz => v.toStringAsFixed(2),
+  PreviewUnit.celsius => '${v.round()}°',
+  PreviewUnit.watts => Fmt.watts(v),
+  PreviewUnit.reqPerSec || PreviewUnit.tokPerSec => Fmt.compact(v),
+};
+
+String unitLabel(PreviewUnit u, UpgradeId id) => switch (u) {
+  PreviewUnit.count => switch (id) {
+    UpgradeId.cores => 'core',
+    UpgradeId.fan => 'kipas',
+    _ => 'cluster',
+  },
+  PreviewUnit.ghz => 'GHz',
+  PreviewUnit.celsius => 'limit suhu',
+  PreviewUnit.watts => 'kapasitas daya',
+  PreviewUnit.reqPerSec => 'req/s masuk',
+  PreviewUnit.tokPerSec => 'tok/s',
+  PreviewUnit.slots => 'slot antrean',
+};
+
+class _UpgradeCard extends StatelessWidget {
+  const _UpgradeCard({
+    required this.preview,
+    required this.cash,
+    required this.clusterTag,
+    required this.bottleneck,
+    required this.onBuy,
+  });
+
+  final UpgradePreview preview;
+  final double cash;
+  final String? clusterTag;
+  final bool bottleneck;
+  final bool Function() onBuy;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.rig;
+    final sc = context.sc;
+    final p = preview;
+    final locked = !p.available && !p.maxed;
+    final canBuy = p.available && cash >= p.price;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          margin: EdgeInsets.only(top: 8 * sc),
+          padding: EdgeInsets.fromLTRB(10 * sc, 10 * sc, 10 * sc, 8 * sc),
+          decoration: BoxDecoration(
+            color: c.cardBg,
+            borderRadius: BorderRadius.circular(Tokens.rCard),
+            border: Border.all(color: bottleneck ? c.bottleneck : c.cardBorder, width: 1.5),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (clusterTag != null) ...[
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 4 * sc, vertical: 1 * sc),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: c.selected),
+                        borderRadius: BorderRadius.circular(4 * sc),
+                      ),
+                      child: Text(
+                        clusterTag!,
+                        style: Tokens.mono(size: 9 * sc, color: c.selected),
+                      ),
+                    ),
+                    SizedBox(width: 5 * sc),
+                  ],
+                  Expanded(
+                    child: Text(
+                      upgradeName(p.id),
+                      style: Tokens.ui(size: 12 * sc, color: c.text, weight: FontWeight.w800, letterSpacing: 0.6),
+                    ),
+                  ),
+                  Text(
+                    'LV ${p.level}',
+                    style: Tokens.mono(size: 10 * sc, color: c.textMuted),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      formatPreview(p.current, p.unit),
+                      style: Tokens.mono(size: 15 * sc, color: c.textDim),
+                    ),
+                    if (p.next != null) ...[
+                      Text(
+                        '  →  ',
+                        style: Tokens.mono(size: 12 * sc, color: c.textMuted),
+                      ),
+                      Text(
+                        formatPreview(p.next!, p.unit),
+                        style: Tokens.mono(size: 15 * sc, color: c.money, weight: FontWeight.w700),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Text(
+                unitLabel(p.unit, p.id),
+                style: Tokens.ui(size: 10 * sc, color: c.textMuted),
+              ),
+              const Spacer(),
+              BuyButton(
+                label: p.maxed
+                    ? 'MAX'
+                    : locked
+                    ? 'BUTUH 4 CLUSTER'
+                    : Fmt.money(p.price),
+                enabled: canBuy,
+                onTap: onBuy,
+              ),
+            ],
+          ),
+        ),
+        if (bottleneck)
+          Positioned(
+            top: 0,
+            left: 10 * sc,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 6 * sc, vertical: 2 * sc),
+              decoration: BoxDecoration(color: c.bottleneck, borderRadius: BorderRadius.circular(Tokens.rPill)),
+              child: Text(
+                'BOTTLENECK',
+                style: Tokens.mono(size: 8.5 * sc, weight: FontWeight.w800, color: c.isDark ? c.bg : Colors.white),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

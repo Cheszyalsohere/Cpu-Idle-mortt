@@ -1,26 +1,54 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silicon_rise/app.dart';
+import 'package:silicon_rise/state/game_controller.dart';
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('app boots to Rig with bottom nav', (tester) async {
+  Future<ProviderContainer> boot(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const ProviderScope(child: SiliconRiseApp()));
     await tester.pump();
+    return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+  }
 
-    for (final label in ['Toko', 'Misi', 'Lab', 'Koleksi', 'Global']) {
-      expect(find.text(label), findsOneWidget);
+  testWidgets('rig HUD shows and buying an upgrade spends cash', (tester) async {
+    final container = await boot(tester);
+    for (final label in ['Toko', 'Misi', 'Lab', 'Koleksi', 'Global', 'COMPUTE', 'THERMAL', 'INGRESS', 'CORES']) {
+      expect(find.text(label), findsWidgets, reason: label);
     }
-    expect(find.text('RIG'), findsOneWidget);
+    expect(find.text('\$50'), findsWidgets);
 
-    await tester.tap(find.text('Lab'));
+    await tester.tap(find.text('\$15'));
     await tester.pump();
-    expect(find.text('LAB'), findsOneWidget);
+    final s = container.read(gameProvider).s;
+    expect(s.cash, 35);
+    expect(s.chips[0].selected.cores, 3);
 
+    await tester.pump(const Duration(seconds: 1)); // a few ticks
+    expect(container.read(gameProvider).s.cash, greaterThan(35));
+  });
+
+  testWidgets('free shop gives gems and money', (tester) async {
+    final container = await boot(tester);
     await tester.tap(find.text('Toko'));
     await tester.pump();
-    expect(find.text('Toko: Segera'), findsOneWidget);
+    expect(find.text('TOKO'), findsOneWidget);
+
+    await tester.tap(find.text('AMBIL').at(3)); // first gem pack (+50)
+    await tester.pump();
+    expect(container.read(gameProvider).s.gems, 50);
+
+    await tester.tap(find.text('Global'));
+    await tester.pump();
+    expect(find.text('Global: Segera'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 }

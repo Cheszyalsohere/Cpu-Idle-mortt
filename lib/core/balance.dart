@@ -145,4 +145,18 @@ abstract final class Balance {
   static const researchTimeGrowth = 1.08;
   static const researchSlotGemCost = [0, 30, 150, 400, 1000]; // slot 1..5
   static const researchSpeedMaxReduction = 0.40;
+
+  // --- 6.12 status monitor ---
+  static const statusHoldSeconds = 3.0;
+
+  // --- 8.6 free shop ---
+  static const shopGemPacks = [50, 500, 5000];
+
+  /// Money packs: seconds of total income, with a floor.
+  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0];
+  static const shopMoneyMin = [1e3, 1e4, 1e5];
+
+  // --- save ---
+  static const autosaveSeconds = 15.0;
+  static const tickHz = 10;
 }

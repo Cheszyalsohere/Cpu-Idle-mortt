@@ -132,7 +132,11 @@ abstract final class Simulator {
     final netIn = admitted - serviceReq;
     double servedReq;
     var rejectedQueue = 0.0;
-    if (netIn > 0) {
+    if (dt <= 0) {
+      // Zero-length step (UI refresh after an action): report rates, change nothing.
+      servedReq = netIn > 0 ? serviceReq : admitted;
+      if (netIn > 0 && c.queueFill >= queueCap) rejectedQueue = netIn;
+    } else if (netIn > 0) {
       final room = math.max(0.0, queueCap - c.queueFill);
       final toQueue = math.min(netIn * dt, room);
       c.queueFill += toQueue;

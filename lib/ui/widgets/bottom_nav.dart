@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 
 enum NavTab {
-  shop('Toko', Icons.storefront_outlined, implemented: false),
+  shop('Toko', Icons.storefront_outlined),
   missions('Misi', Icons.flag_outlined, implemented: false),
   rig('Rig', Icons.memory_outlined),
   lab('Lab', Icons.science_outlined),
   collection('Koleksi', Icons.inventory_2_outlined, implemented: false),
-  global('Global', Icons.public);
+  global('Global', Icons.public, implemented: false);
 
   const NavTab(this.label, this.icon, {this.implemented = true});
   final String label;
@@ -31,11 +31,12 @@ class BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.sizeOf(context).width / Tokens.baseWidth;
+    final scale = context.sc;
+    final c = context.rig;
     return Container(
-      decoration: const BoxDecoration(
-        color: Tokens.bg,
-        border: Border(top: BorderSide(color: Tokens.divider)),
+      decoration: BoxDecoration(
+        color: c.bg,
+        border: Border(top: BorderSide(color: c.divider)),
       ),
       child: SafeArea(
         top: false,
@@ -78,28 +79,24 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.rig;
     final isRig = tab == NavTab.rig;
-    final color = active ? Tokens.cyan : Tokens.textMuted;
+    final color = active ? c.cyan : c.textMuted;
 
     final Widget icon = isRig
         ? Container(
             width: 40 * scale,
             height: 40 * scale,
             decoration: BoxDecoration(
-              color: active ? Tokens.cyan : Tokens.cardBg,
+              color: active ? c.cyan : c.cardBg,
               borderRadius: BorderRadius.circular(Tokens.rCard),
-              border: Border.all(color: Tokens.cyan, width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: Tokens.cyan.withValues(alpha: 0.35),
-                  blurRadius: 12,
-                ),
-              ],
+              border: Border.all(color: c.cyan, width: 1.5),
+              boxShadow: c.isDark ? [BoxShadow(color: c.cyan.withValues(alpha: 0.35), blurRadius: 12)] : null,
             ),
             child: Icon(
               tab.icon,
               size: 22 * scale,
-              color: active ? Tokens.bg : Tokens.cyan,
+              color: active ? c.onCyan : c.cyan,
             ),
           )
         : Stack(
@@ -113,8 +110,8 @@ class _NavItem extends StatelessWidget {
                   child: Container(
                     width: 7,
                     height: 7,
-                    decoration: const BoxDecoration(
-                      color: Tokens.money,
+                    decoration: BoxDecoration(
+                      color: c.money,
                       shape: BoxShape.circle,
                     ),
                   ),

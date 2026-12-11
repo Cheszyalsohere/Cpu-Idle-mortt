@@ -1,0 +1,127 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/balance.dart';
+import '../../core/economy/format.dart';
+import '../../state/game_controller.dart';
+import '../theme/tokens.dart';
+import 'common.dart';
+import 'settings_sheet.dart';
+
+/// Top bar (58): avatar · bench + gems · node + income/min · wallet (8.1).
+class TopBar extends ConsumerWidget {
+  const TopBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final v = ref.watch(gameProvider);
+    final c = context.rig;
+    final sc = context.sc;
+    final bench = 10 * math.sqrt(v.s.bestMinuteTok);
+    final node = v.s.chips[v.s.activeChip].node.label;
+
+    return SizedBox(
+      height: 58 * sc,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12 * sc),
+        child: Row(
+          children: [
+            Semantics(
+              button: true,
+              label: 'Pengaturan',
+              child: GestureDetector(
+                onTap: () => showSettingsSheet(context),
+                child: Container(
+                  width: 38 * sc,
+                  height: 38 * sc,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: c.cardBg,
+                    border: Border.all(color: c.cyan, width: 1.5),
+                  ),
+                  child: Icon(Icons.person_outline, size: 20 * sc, color: c.cyan),
+                ),
+              ),
+            ),
+            SizedBox(width: 8 * sc),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: () => showSoon(context, 'Bench'),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.speed, size: 14 * sc, color: c.clock),
+                    SizedBox(width: 3 * sc),
+                    Text(Fmt.compact(bench), style: Tokens.mono(size: 12 * sc, color: c.text)),
+                  ]),
+                ),
+                SizedBox(height: 3 * sc),
+                GemCount(v.s.gems),
+              ],
+            ),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    onTap: () => showSoon(context, 'Board'),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(node, style: Tokens.mono(size: 12 * sc, color: c.cyan, weight: FontWeight.w700)),
+                      Icon(Icons.arrow_drop_down, size: 16 * sc, color: c.cyan),
+                    ]),
+                  ),
+                  const Caps('INCOME / MNT', size: 9),
+                  Text(
+                    Fmt.money(v.snap.incomePerMin),
+                    style: Tokens.mono(size: 15 * sc, color: c.money, weight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+            _Wallet(cash: v.s.cash, perSec: v.incomePerSec),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Wallet extends StatelessWidget {
+  const _Wallet({required this.cash, required this.perSec});
+  final double cash;
+  final double perSec;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.rig;
+    final sc = context.sc;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Container(
+          constraints: BoxConstraints(minWidth: 96 * sc),
+          padding: EdgeInsets.symmetric(horizontal: 10 * sc, vertical: 5 * sc),
+          decoration: BoxDecoration(
+            color: c.moneyBg,
+            borderRadius: BorderRadius.circular(Tokens.rPill),
+            border: Border.all(color: c.moneyLine, width: 1.5),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.account_balance_wallet_outlined, size: 15 * sc, color: c.money),
+            SizedBox(width: 5 * sc),
+            Text(Fmt.money(cash), style: Tokens.mono(size: 15 * sc, color: c.money, weight: FontWeight.w700)),
+          ]),
+        ),
+        SizedBox(height: 2 * sc),
+        Text(
+          '+${Fmt.money(perSec)}/s',
+          style: Tokens.mono(size: 10 * sc, color: c.textMuted, weight: FontWeight.w500),
+        ),
+      ],
+    );
+  }
+}

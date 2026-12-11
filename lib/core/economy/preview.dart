@@ -1,0 +1,100 @@
+// "value → next value" numbers for upgrade cards. Pure Dart.
+
+import '../balance.dart';
+import '../models/game_state.dart';
+import '../models/upgrade.dart';
+import '../sim/pipeline.dart';
+import 'actions.dart';
+import 'costs.dart';
+
+enum PreviewUnit { count, ghz, celsius, watts, reqPerSec, tokPerSec, slots }
+
+class UpgradePreview {
+  const UpgradePreview({
+    required this.id,
+    required this.level,
+    required this.current,
+    required this.next,
+    required this.unit,
+    required this.price,
+    required this.maxed,
+    required this.available,
+  });
+
+  final UpgradeId id;
+  final int level;
+  final double current;
+
+  /// Value after buying one level (null when maxed).
+  final double? next;
+  final PreviewUnit unit;
+  final double price;
+  final bool maxed;
+  final bool available;
+}
+
+abstract final class Preview {
+  static UpgradePreview of(GameState s, int chip, UpgradeId id) {
+    final c = s.chips[chip];
+    final maxed = Costs.isMaxed(c, id);
+    final available = Costs.isAvailable(c, id);
+    final price = Costs.upgradeCost(c, id, s.research);
+    final current = _value(s, chip, id);
+    double? next;
+    if (!maxed) {
+      final copy = s.copy()..cash = double.infinity;
+      Actions.buyUpgrade(copy, chip, id);
+      next = _value(copy, chip, id);
+    }
+    return UpgradePreview(
+      id: id,
+      level: Costs.level(c, id),
+      current: current,
+      next: next,
+      unit: _unit(id),
+      price: price,
+      maxed: maxed,
+      available: available,
+    );
+  }
+
+  static PreviewUnit _unit(UpgradeId id) => switch (id) {
+        UpgradeId.cores || UpgradeId.clusterSlot || UpgradeId.fan => PreviewUnit.count,
+        UpgradeId.clock => PreviewUnit.ghz,
+        UpgradeId.radiator => PreviewUnit.celsius,
+        UpgradeId.psu => PreviewUnit.watts,
+        UpgradeId.uplink => PreviewUnit.reqPerSec,
+        UpgradeId.memory || UpgradeId.npu => PreviewUnit.tokPerSec,
+        UpgradeId.queue => PreviewUnit.slots,
+      };
+
+  static double _value(GameState s, int chip, UpgradeId id) {
+    final c = s.chips[chip];
+    final cap = Pipeline.capacity(c, s, throttled: false);
+    final cl = c.selectedCluster.clamp(0, cap.clusters.length - 1);
+    return switch (id) {
+      UpgradeId.cores => c.selected.cores.toDouble(),
+      UpgradeId.clock => cap.clusters[cl].clockGHz,
+      UpgradeId.clusterSlot => c.clusters.length.toDouble(),
+      UpgradeId.fan => cap.fanCount.toDouble(),
+      UpgradeId.radiator => cap.tempLimit,
+      UpgradeId.psu => cap.psuCap,
+      UpgradeId.uplink => cap.uplinkCap,
+      UpgradeId.memory => cap.clusters[cl].hbmTok,
+      UpgradeId.queue => Pipeline.queueCap(c).toDouble(),
+      UpgradeId.npu => cap.npuTok,
+    };
+  }
+
+  /// Upgrade ids shown on a tab, in card order.
+  static List<UpgradeId> tab(UpgradeTab t) => switch (t) {
+        UpgradeTab.compute => const [UpgradeId.cores, UpgradeId.clock, UpgradeId.clusterSlot],
+        UpgradeTab.thermal => const [UpgradeId.fan, UpgradeId.radiator, UpgradeId.psu],
+        UpgradeTab.ingress => const [UpgradeId.uplink, UpgradeId.memory, UpgradeId.queue],
+        UpgradeTab.npu => const [UpgradeId.npu],
+      };
+
+  /// NPU tab only shows once the chip has 4 clusters.
+  static bool tabVisible(GameState s, int chip, UpgradeTab t) =>
+      t != UpgradeTab.npu || s.chips[chip].clusters.length >= Balance.maxClusters;
+}
