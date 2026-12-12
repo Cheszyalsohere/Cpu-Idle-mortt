@@ -66,32 +66,80 @@ abstract final class Balance {
 
   static const nodes = <NodeType, NodeSpec>{
     NodeType.n7: NodeSpec(
-      tokPerReq: 7, tokPerCoreGHz: 6, hbmBase: 60, wPerCore: 60,
-      psuBase: 1000, coolBase: 400, tempLimit: 83, billingPerTok: 0.05,
-      baseDemand: 8, uplinkBase: 10, costMult: 1, clockStep: 0.05,
-      npuBase: 20, jobBase: 150,
-      unlockIncomePerMin: 0, socketPrice: 0, buildSeconds: 0,
+      tokPerReq: 7,
+      tokPerCoreGHz: 6,
+      hbmBase: 60,
+      wPerCore: 60,
+      psuBase: 1000,
+      coolBase: 400,
+      tempLimit: 83,
+      billingPerTok: 0.05,
+      baseDemand: 8,
+      uplinkBase: 10,
+      costMult: 1,
+      clockStep: 0.05,
+      npuBase: 20,
+      jobBase: 150,
+      unlockIncomePerMin: 0,
+      socketPrice: 0,
+      buildSeconds: 0,
     ),
     NodeType.n5: NodeSpec(
-      tokPerReq: 6, tokPerCoreGHz: 14, hbmBase: 160, wPerCore: 45,
-      psuBase: 4000, coolBase: 1600, tempLimit: 85, billingPerTok: 0.3,
-      baseDemand: 80, uplinkBase: 100, costMult: 300, clockStep: 0.05,
-      npuBase: 60, jobBase: 1500,
-      unlockIncomePerMin: 1500, socketPrice: 9000, buildSeconds: 20 * 60,
+      tokPerReq: 6,
+      tokPerCoreGHz: 14,
+      hbmBase: 160,
+      wPerCore: 45,
+      psuBase: 4000,
+      coolBase: 1600,
+      tempLimit: 85,
+      billingPerTok: 0.3,
+      baseDemand: 80,
+      uplinkBase: 100,
+      costMult: 300,
+      clockStep: 0.05,
+      npuBase: 60,
+      jobBase: 1500,
+      unlockIncomePerMin: 1500,
+      socketPrice: 9000,
+      buildSeconds: 20 * 60,
     ),
     NodeType.n3: NodeSpec(
-      tokPerReq: 5, tokPerCoreGHz: 32, hbmBase: 420, wPerCore: 32,
-      psuBase: 15000, coolBase: 6000, tempLimit: 88, billingPerTok: 1.75,
-      baseDemand: 900, uplinkBase: 1100, costMult: 1e5, clockStep: 0.05,
-      npuBase: 180, jobBase: 30000,
-      unlockIncomePerMin: 30000, socketPrice: 1500000.0, buildSeconds: 6 * 3600,
+      tokPerReq: 5,
+      tokPerCoreGHz: 32,
+      hbmBase: 420,
+      wPerCore: 32,
+      psuBase: 15000,
+      coolBase: 6000,
+      tempLimit: 88,
+      billingPerTok: 1.75,
+      baseDemand: 900,
+      uplinkBase: 1100,
+      costMult: 1e5,
+      clockStep: 0.05,
+      npuBase: 180,
+      jobBase: 30000,
+      unlockIncomePerMin: 30000,
+      socketPrice: 1500000.0,
+      buildSeconds: 6 * 3600,
     ),
     NodeType.n2: NodeSpec(
-      tokPerReq: 4, tokPerCoreGHz: 75, hbmBase: 1100, wPerCore: 24,
-      psuBase: 60000, coolBase: 25000, tempLimit: 90, billingPerTok: 10.0,
-      baseDemand: 10000, uplinkBase: 12000, costMult: 4e7, clockStep: 0.05,
-      npuBase: 600, jobBase: 1e6,
-      unlockIncomePerMin: 2000000.0, socketPrice: 150000000.0, buildSeconds: 24 * 3600,
+      tokPerReq: 4,
+      tokPerCoreGHz: 75,
+      hbmBase: 1100,
+      wPerCore: 24,
+      psuBase: 60000,
+      coolBase: 25000,
+      tempLimit: 90,
+      billingPerTok: 10.0,
+      baseDemand: 10000,
+      uplinkBase: 12000,
+      costMult: 4e7,
+      clockStep: 0.05,
+      npuBase: 600,
+      jobBase: 1e6,
+      unlockIncomePerMin: 2000000.0,
+      socketPrice: 150000000.0,
+      buildSeconds: 24 * 3600,
     ),
   };
 
@@ -178,4 +226,37 @@ abstract final class Balance {
 
   /// A tick gap longer than this (app suspended) is handled by the offline catch-up.
   static const onlineGapSeconds = 5.0;
+
+  // --- 6.15 collection (crew & model cards) ---
+  static const squadSlots = 5;
+  static const cardMaxLevel = 5;
+
+  /// Each copy above the first adds this much to the card's bonus (×1, ×1.5, ×2 … at level 5 ×3).
+  static const cardLevelStep = 0.5;
+
+  /// Crew in a matching chip slot: bonus to that upgrade, by rarity.
+  static const crewSlotBonus = [0.05, 0.10, 0.18, 0.30];
+
+  /// Crew in the squad: income bonus for all chips, by rarity.
+  static const squadBonus = [0.01, 0.02, 0.03, 0.05];
+
+  /// Every owned model card: income bonus, by rarity.
+  static const modelBonus = [0.02, 0.04, 0.07, 0.12];
+
+  /// Bench bonus per complete family (3 crew families + the model set).
+  static const collectionSetBonus = 0.03;
+
+  /// Chance that one pack draw is a model card instead of crew.
+  static const packModelChance = 0.25;
+  static const packCards = {PackKind.basic: 3, PackKind.rare: 5};
+
+  /// Rarity odds per draw (common, rare, epic, legendary).
+  static const packOdds = {
+    PackKind.basic: [0.70, 0.24, 0.05, 0.01],
+    PackKind.rare: [0.0, 0.65, 0.28, 0.07],
+  };
+  static const headhuntCandidates = 3;
 }
+
+/// Pack kinds in the free shop (mirrors PackType in models/collection.dart).
+enum PackKind { basic, rare }

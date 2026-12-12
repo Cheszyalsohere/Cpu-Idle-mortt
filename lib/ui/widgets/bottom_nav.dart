@@ -7,23 +7,17 @@ enum NavTab {
   missions('Misi', Icons.flag_outlined),
   rig('Rig', Icons.memory_outlined),
   lab('Lab', Icons.science_outlined),
-  collection('Koleksi', Icons.inventory_2_outlined, implemented: false),
+  collection('Koleksi', Icons.inventory_2_outlined),
   global('Global', Icons.public);
 
-  const NavTab(this.label, this.icon, {this.implemented = true});
+  const NavTab(this.label, this.icon);
   final String label;
   final IconData icon;
-  final bool implemented;
 }
 
 /// Bottom nav (58 high at 390 base width). Rig sits in the middle as a raised cyan box.
 class BottomNav extends StatelessWidget {
-  const BottomNav({
-    super.key,
-    required this.current,
-    required this.onTap,
-    this.labReady = false,
-  });
+  const BottomNav({super.key, required this.current, required this.onTap, this.labReady = false});
 
   final NavTab current;
   final ValueChanged<NavTab> onTap;
@@ -93,11 +87,7 @@ class _NavItem extends StatelessWidget {
               border: Border.all(color: c.cyan, width: 1.5),
               boxShadow: c.isDark ? [BoxShadow(color: c.cyan.withValues(alpha: 0.35), blurRadius: 12)] : null,
             ),
-            child: Icon(
-              tab.icon,
-              size: 22 * scale,
-              color: active ? c.onCyan : c.cyan,
-            ),
+            child: Icon(tab.icon, size: 22 * scale, color: active ? c.onCyan : c.cyan),
           )
         : Stack(
             clipBehavior: Clip.none,
@@ -110,10 +100,7 @@ class _NavItem extends StatelessWidget {
                   child: Container(
                     width: 7,
                     height: 7,
-                    decoration: BoxDecoration(
-                      color: c.money,
-                      shape: BoxShape.circle,
-                    ),
+                    decoration: BoxDecoration(color: c.money, shape: BoxShape.circle),
                   ),
                 ),
             ],

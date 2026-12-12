@@ -10,6 +10,7 @@ import '../balance.dart';
 import '../models/chip_state.dart';
 import '../models/contract.dart';
 import '../models/game_state.dart';
+import '../economy/cards.dart';
 import '../models/research.dart';
 import 'perks.dart';
 import 'pipeline.dart';
@@ -103,7 +104,8 @@ abstract final class Simulator {
     return s.chips[chip].spec.billingPerTok *
         (1 + r.effect(ResearchId.tokenPricing)) *
         (1 + r.effect(ResearchId.promptCache)) *
-        p.payMult(chip);
+        p.payMult(chip) *
+        Cards.payMult(s);
   }
 
   static double jobSpeedMult(GameState s, [JobPerks? perks]) {
@@ -113,8 +115,7 @@ abstract final class Simulator {
         (s.boostActive(BoostType.jobs) ? Balance.jobsBoostMult : 1);
   }
 
-  static ChipSnapshot _stepChip(
-      GameState s, int i, ChipState c, double dt, JobPerks perks, List<SimEvent> events) {
+  static ChipSnapshot _stepChip(GameState s, int i, ChipState c, double dt, JobPerks perks, List<SimEvent> events) {
     // Thermal hysteresis: enter at limit, leave below limit - 8.
     final probe = Pipeline.capacity(c, s, throttled: false);
     if (c.throttled) {
@@ -178,7 +179,13 @@ abstract final class Simulator {
   }
 
   static void _advanceJobs(
-      GameState s, int i, ChipState c, double progress, double incomePerSec, List<SimEvent> events) {
+    GameState s,
+    int i,
+    ChipState c,
+    double progress,
+    double incomePerSec,
+    List<SimEvent> events,
+  ) {
     final path = Jobs.path(c.node);
     var left = progress;
     while (left > 0 && !c.jobsDone) {
@@ -223,6 +230,7 @@ abstract final class Simulator {
       b.remainingSeconds -= dt;
       if (b.remainingSeconds <= 0) {
         s.chips[b.chip].unlocked = true;
+        Cards.autoAssign(s); // AUTO crew moves to the new chip
         s.building = null;
         events.add(SimEvent(SimEventType.chipBuilt, chip: b.chip));
       }

@@ -5,17 +5,14 @@ import 'dart:math' as math;
 import '../balance.dart';
 import '../models/chip_state.dart';
 import '../models/game_state.dart';
+import '../economy/cards.dart';
+import '../models/collection.dart';
 import '../models/research.dart';
 
 enum Bottleneck { none, ingress, compute, memory, power, thermal, npu }
 
 class ClusterCapacity {
-  const ClusterCapacity({
-    required this.clockGHz,
-    required this.computeTok,
-    required this.hbmTok,
-    required this.watts,
-  });
+  const ClusterCapacity({required this.clockGHz, required this.computeTok, required this.hbmTok, required this.watts});
   final double clockGHz;
   final double computeTok;
   final double hbmTok;
@@ -78,10 +75,11 @@ abstract final class Pipeline {
   static double demand(ChipState c) =>
       c.spec.baseDemand * math.pow(Balance.demandGrowthPerJob, c.contractIndex.clamp(0, Balance.jobsPerChip));
 
-  static double uplinkCap(ChipState c, ResearchState r) =>
+  static double uplinkCap(ChipState c, ResearchState r, [double crew = 1]) =>
       c.spec.uplinkBase *
       math.pow(Balance.uplinkGrowth, c.uplinkLv) *
-      (1 + r.effect(ResearchId.admissionControl));
+      (1 + r.effect(ResearchId.admissionControl)) *
+      crew;
 
   static int queueCap(ChipState c) => Balance.queueBase + Balance.queueStep * c.queueLv;
 
@@ -89,8 +87,7 @@ abstract final class Pipeline {
 
   static double tempLimit(ChipState c) => c.spec.tempLimit + Balance.radiatorStep * c.radiatorLv;
 
-  static double npuTok(ChipState c) =>
-      c.npuLv <= 0 ? 0 : c.spec.npuBase * math.pow(Balance.npuGrowth, c.npuLv - 1);
+  static double npuTok(ChipState c) => c.npuLv <= 0 ? 0 : c.spec.npuBase * math.pow(Balance.npuGrowth, c.npuLv - 1);
 
   static ChipCapacity capacity(ChipState c, GameState s, {required bool throttled}) {
     final spec = c.spec;
@@ -98,28 +95,38 @@ abstract final class Pipeline {
     final kernel = 1 + r.effect(ResearchId.kernelFusion);
     final quant = 1 + r.effect(ResearchId.quantization);
     final underVolt = (1 - r.effect(ResearchId.undervolting)).clamp(0.2, 1.0);
+    // Crew placed in this chip's slots (6.15).
+    final ci = s.chips.indexOf(c);
+    double crew(CrewSlot slot) => Cards.slotMult(s, ci, slot);
+    final crewCompute = crew(CrewSlot.cores) * crew(CrewSlot.clock);
+    final crewHbm = crew(CrewSlot.memory);
 
     final clusters = <ClusterCapacity>[];
     var watts = 0.0;
     for (final cl in c.clusters) {
       final ghz = clockGHz(c, cl.clockLv);
       final w = cl.cores * spec.wPerCore * ghz * ghz * underVolt;
-      clusters.add(ClusterCapacity(
-        clockGHz: ghz,
-        computeTok: cl.cores * ghz * spec.tokPerCoreGHz * kernel,
-        hbmTok: spec.hbmBase * math.pow(Balance.hbmGrowth, cl.hbmLv) * quant,
-        watts: w,
-      ));
+      clusters.add(
+        ClusterCapacity(
+          clockGHz: ghz,
+          computeTok: cl.cores * ghz * spec.tokPerCoreGHz * kernel * crewCompute,
+          hbmTok: spec.hbmBase * math.pow(Balance.hbmGrowth, cl.hbmLv) * quant * crewHbm,
+          watts: w,
+        ),
+      );
       watts += w;
     }
 
-    final psuCap = spec.psuBase * math.pow(Balance.psuGrowth, c.psuLv);
+    final psuCap = spec.psuBase * math.pow(Balance.psuGrowth, c.psuLv) * crew(CrewSlot.power);
     final powerFactor = watts <= psuCap ? 1.0 : psuCap / watts;
     final drawn = math.min(watts, psuCap);
 
     final fans = fanCount(c);
     final coolingCap =
-        spec.coolBase * (1 + Balance.coolingPerFan * fans) * (1 + r.effect(ResearchId.heatsinkDesign));
+        spec.coolBase *
+        (1 + Balance.coolingPerFan * fans) *
+        (1 + r.effect(ResearchId.heatsinkDesign)) *
+        crew(CrewSlot.cooling);
     final temp = Balance.tempBase + (drawn / coolingCap) * Balance.tempScale;
     final coolingBoost = s.boostActive(BoostType.cooling);
     final thermalFactor = (throttled && !coolingBoost) ? Balance.throttleFactor : 1.0;
@@ -127,13 +134,11 @@ abstract final class Pipeline {
     final clusterTokCap = clusters.fold(0.0, (a, cl) => a + cl.tok) * powerFactor * thermalFactor;
     final npu = npuTok(c);
     // NPU only handles the AI share of tokens: T = min(C / (1 - a), C + npu).
-    final serviceTok = npu <= 0
-        ? clusterTokCap
-        : math.min(clusterTokCap / (1 - Balance.aiShare), clusterTokCap + npu);
+    final serviceTok = npu <= 0 ? clusterTokCap : math.min(clusterTokCap / (1 - Balance.aiShare), clusterTokCap + npu);
 
     return ChipCapacity(
       demand: demand(c),
-      uplinkCap: uplinkCap(c, r),
+      uplinkCap: uplinkCap(c, r, crew(CrewSlot.uplink)),
       tokPerReq: spec.tokPerReq,
       clusters: clusters,
       watts: watts,

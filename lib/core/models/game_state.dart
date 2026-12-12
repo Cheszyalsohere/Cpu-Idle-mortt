@@ -1,6 +1,7 @@
 import '../balance.dart';
 import 'chip_state.dart';
 import 'cluster_state.dart';
+import 'collection.dart';
 import 'research.dart';
 
 enum BoostType { income, jobs, cooling }
@@ -27,6 +28,7 @@ class GameState {
     this.activeChip = 0,
     Map<BoostType, double>? boostRemaining,
     ResearchState? research,
+    CollectionState? collection,
     this.building,
     this.bestMinuteTok = 0,
     this.bestMinuteChip = 0,
@@ -38,18 +40,18 @@ class GameState {
     this.pendingOfflineTokens = 0,
     this.lastSeenMs = 0,
     this.saveVersion = currentSaveVersion,
-  })  : boostRemaining = boostRemaining ?? {},
-        research = research ?? ResearchState();
+  }) : boostRemaining = boostRemaining ?? {},
+       research = research ?? ResearchState(),
+       collection = collection ?? CollectionState();
 
   static const currentSaveVersion = 1;
 
   factory GameState.newGame({int nowMs = 0}) => GameState(
-        chips: [
-          for (final n in NodeType.values)
-            ChipState(node: n, unlocked: n == NodeType.n7, clusters: [ClusterState()]),
-        ],
-        lastSeenMs: nowMs,
-      );
+    chips: [
+      for (final n in NodeType.values) ChipState(node: n, unlocked: n == NodeType.n7, clusters: [ClusterState()]),
+    ],
+    lastSeenMs: nowMs,
+  );
 
   double cash;
   double lifetimeEarned;
@@ -58,6 +60,7 @@ class GameState {
   int activeChip;
   final Map<BoostType, double> boostRemaining;
   final ResearchState research;
+  final CollectionState collection;
   BuildState? building;
 
   /// Best tokens served in one minute (Bench, 6.13).
@@ -86,54 +89,54 @@ class GameState {
   bool boostActive(BoostType t) => (boostRemaining[t] ?? 0) > 0;
 
   GameState copy() => GameState(
-        cash: cash,
-        lifetimeEarned: lifetimeEarned,
-        gems: gems,
-        chips: [for (final c in chips) c.copy()],
-        activeChip: activeChip,
-        boostRemaining: Map.of(boostRemaining),
-        research: research.copy(),
-        building: building == null ? null : BuildState(building!.chip, building!.remainingSeconds),
-        bestMinuteTok: bestMinuteTok,
-        bestMinuteChip: bestMinuteChip,
-        bestMinuteAtMs: bestMinuteAtMs,
-        goalIndex: goalIndex,
-        goalProgress: goalProgress,
-        pendingOffline: pendingOffline,
-        pendingOfflineSeconds: pendingOfflineSeconds,
-        pendingOfflineTokens: pendingOfflineTokens,
-        lastSeenMs: lastSeenMs,
-        saveVersion: saveVersion,
-      );
+    cash: cash,
+    lifetimeEarned: lifetimeEarned,
+    gems: gems,
+    chips: [for (final c in chips) c.copy()],
+    activeChip: activeChip,
+    boostRemaining: Map.of(boostRemaining),
+    research: research.copy(),
+    collection: collection.copy(),
+    building: building == null ? null : BuildState(building!.chip, building!.remainingSeconds),
+    bestMinuteTok: bestMinuteTok,
+    bestMinuteChip: bestMinuteChip,
+    bestMinuteAtMs: bestMinuteAtMs,
+    goalIndex: goalIndex,
+    goalProgress: goalProgress,
+    pendingOffline: pendingOffline,
+    pendingOfflineSeconds: pendingOfflineSeconds,
+    pendingOfflineTokens: pendingOfflineTokens,
+    lastSeenMs: lastSeenMs,
+    saveVersion: saveVersion,
+  );
 
   Map<String, dynamic> toJson() => {
-        'saveVersion': saveVersion,
-        'cash': cash,
-        'lifetimeEarned': lifetimeEarned,
-        'gems': gems,
-        'chips': [for (final c in chips) c.toJson()],
-        'activeChip': activeChip,
-        'boostRemaining': {for (final e in boostRemaining.entries) e.key.name: e.value},
-        'research': research.toJson(),
-        'building': building?.toJson(),
-        'bestMinuteTok': bestMinuteTok,
-        'bestMinuteChip': bestMinuteChip,
-        'bestMinuteAtMs': bestMinuteAtMs,
-        'goalIndex': goalIndex,
-        'goalProgress': goalProgress,
-        'pendingOffline': pendingOffline,
-        'pendingOfflineSeconds': pendingOfflineSeconds,
-        'pendingOfflineTokens': pendingOfflineTokens,
-        'lastSeenMs': lastSeenMs,
-      };
+    'saveVersion': saveVersion,
+    'cash': cash,
+    'lifetimeEarned': lifetimeEarned,
+    'gems': gems,
+    'chips': [for (final c in chips) c.toJson()],
+    'activeChip': activeChip,
+    'boostRemaining': {for (final e in boostRemaining.entries) e.key.name: e.value},
+    'research': research.toJson(),
+    'collection': collection.toJson(),
+    'building': building?.toJson(),
+    'bestMinuteTok': bestMinuteTok,
+    'bestMinuteChip': bestMinuteChip,
+    'bestMinuteAtMs': bestMinuteAtMs,
+    'goalIndex': goalIndex,
+    'goalProgress': goalProgress,
+    'pendingOffline': pendingOffline,
+    'pendingOfflineSeconds': pendingOfflineSeconds,
+    'pendingOfflineTokens': pendingOfflineTokens,
+    'lastSeenMs': lastSeenMs,
+  };
 
   /// Parses a save of any known version (migrating first).
   static GameState fromJson(Map<String, dynamic> raw) {
     final j = migrateSave(raw);
     double d(String k, [double def = 0]) => (j[k] as num? ?? def).toDouble();
-    final chips = [
-      for (final c in (j['chips'] as List<dynamic>)) ChipState.fromJson(c as Map<String, dynamic>),
-    ];
+    final chips = [for (final c in (j['chips'] as List<dynamic>)) ChipState.fromJson(c as Map<String, dynamic>)];
     final boosts = j['boostRemaining'] as Map<String, dynamic>? ?? const {};
     return GameState(
       cash: d('cash', Balance.startCash),
@@ -146,6 +149,7 @@ class GameState {
           if (BoostType.values.any((b) => b.name == e.key)) BoostType.values.byName(e.key): (e.value as num).toDouble(),
       },
       research: ResearchState.fromJson(j['research'] as Map<String, dynamic>? ?? const {}),
+      collection: CollectionState.fromJson(j['collection'] as Map<String, dynamic>? ?? const {}),
       building: j['building'] == null ? null : BuildState.fromJson(j['building'] as Map<String, dynamic>),
       bestMinuteTok: d('bestMinuteTok'),
       bestMinuteChip: d('bestMinuteChip').toInt(),
@@ -186,8 +190,9 @@ Map<String, dynamic> migrateSave(Map<String, dynamic> raw) {
         chips.add(ChipState(node: n, unlocked: n == NodeType.n7).toJson());
       }
     }
-    chips.sort((a, b) => NodeType.values.byName(a['node'] as String).index -
-        NodeType.values.byName(b['node'] as String).index);
+    chips.sort(
+      (a, b) => NodeType.values.byName(a['node'] as String).index - NodeType.values.byName(b['node'] as String).index,
+    );
     j['chips'] = chips;
     final lastSeen = j.remove('lastSeen');
     if (lastSeen is String) {

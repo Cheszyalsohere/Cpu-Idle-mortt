@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/balance.dart';
 import '../core/economy/actions.dart';
+import '../core/economy/cards.dart';
 import '../core/economy/goals.dart';
 import '../core/economy/shop.dart';
+import '../core/models/collection.dart';
 import '../core/models/game_state.dart';
 import '../core/models/research.dart';
 import '../core/models/upgrade.dart';
@@ -57,9 +60,9 @@ class GameView {
 /// time spent away (CLAUDE.md 5, 7).
 class GameController extends Notifier<GameView> {
   GameController({SaveRepository? repo, bool autoStart = true, int Function()? clock})
-      : _repo = repo ?? SaveRepository(),
-        _autoStart = autoStart,
-        _now = clock ?? _wallClock;
+    : _repo = repo ?? SaveRepository(),
+      _autoStart = autoStart,
+      _now = clock ?? _wallClock;
 
   static int _wallClock() => DateTime.now().millisecondsSinceEpoch;
 
@@ -293,6 +296,47 @@ class GameController extends Notifier<GameView> {
 
   void addBoost(BoostType t) {
     Actions.addBoost(_s, t);
+    _changed();
+  }
+
+  // --- collection (6.15) ---
+
+  final _rng = math.Random();
+
+  List<CardDraw> openPack(PackKind kind) {
+    final d = Cards.openPack(_s, kind, _rng);
+    _changed();
+    return d;
+  }
+
+  /// Headhunt candidates; created on first look. Safe to call during build: it only
+  /// fills the list (saved with the next autosave) and does not notify listeners.
+  List<String> headhunt() {
+    if (_s.collection.headhunt.isEmpty) Cards.refreshHeadhunt(_s, _rng);
+    return _s.collection.headhunt;
+  }
+
+  void refreshHeadhunt() {
+    Cards.refreshHeadhunt(_s, _rng);
+    _changed();
+  }
+
+  CardDraw? hire(int i) {
+    final d = Cards.hire(_s, i, _rng);
+    if (d != null) _changed();
+    return d;
+  }
+
+  void assignCrew(int chip, CrewSlot slot, String? id) {
+    if (Cards.assign(_s, chip, slot, id)) _changed();
+  }
+
+  void setSquad(int i, String? id) {
+    if (Cards.setSquad(_s, i, id)) _changed();
+  }
+
+  void setAutoCrew(int chip, bool on) {
+    Cards.setAuto(_s, chip, on);
     _changed();
   }
 }

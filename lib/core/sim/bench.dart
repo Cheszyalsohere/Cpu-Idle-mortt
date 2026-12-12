@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import '../balance.dart';
+import '../economy/cards.dart';
 import '../models/game_state.dart';
 import '../models/research.dart';
 import 'simulator.dart';
@@ -10,8 +11,7 @@ import 'simulator.dart';
 abstract final class Bench {
   static double labPricingMult(GameState s) => 1 + s.research.effect(ResearchId.tokenPricing);
 
-  /// Model cards and collection arrive in M11/M12; 1.0 until then.
-  static double mult(GameState s) => labPricingMult(s);
+  static double mult(GameState s) => labPricingMult(s) * Cards.modelCardMult(s) * Cards.collectionMult(s);
 
   static double value(GameState s) => score(s.bestMinuteTok, s);
 
@@ -39,10 +39,8 @@ class BenchTracker {
     if (tok > s.bestMinuteTok) {
       s.bestMinuteTok = tok;
       s.bestMinuteAtMs = nowMs;
-      s.bestMinuteChip = _perChip.entries.fold<MapEntry<int, double>?>(
-            null,
-            (a, e) => a == null || e.value > a.value ? e : a,
-          )?.key ??
+      s.bestMinuteChip =
+          _perChip.entries.fold<MapEntry<int, double>?>(null, (a, e) => a == null || e.value > a.value ? e : a)?.key ??
           0;
       record = true;
     }

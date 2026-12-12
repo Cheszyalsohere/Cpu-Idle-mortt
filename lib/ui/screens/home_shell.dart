@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import '../widgets/contract_bar.dart';
 import '../widgets/welcome_back_sheet.dart';
 import 'board_screen.dart';
+import 'collection_screen.dart';
 import 'jobs_screen.dart';
 import 'research_screen.dart';
 import 'rig_screen.dart';
@@ -28,7 +29,6 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserver {
-
   @override
   void initState() {
     super.initState();
@@ -95,17 +95,16 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
             big: done >= Balance.jobsPerChip,
           );
         case SimEventType.researchDone:
-          showToast(context, 'Riset ${ResearchText.name(e.research!)} naik ke LV ${s.research.level(e.research!)}',
-              accent: c.hbm);
+          showToast(
+            context,
+            'Riset ${ResearchText.name(e.research!)} naik ke LV ${s.research.level(e.research!)}',
+            accent: c.hbm,
+          );
       }
     }
   }
 
   void _onTap(NavTab tab) {
-    if (!tab.implemented) {
-      showSoon(context, tab.label);
-      return;
-    }
     ref.read(navProvider.notifier).state = tab;
   }
 
@@ -126,13 +125,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
       NavTab.missions => const JobsScreen(),
       // Global shows the Board until Stress Test arrives (M13).
       NavTab.global => const BoardScreen(),
+      NavTab.collection => const CollectionScreen(),
       NavTab.lab => const ResearchScreen(),
-      _ => Center(
-          child: Text(
-            tab.label.toUpperCase(),
-            style: Tokens.mono(size: 12, color: c.textMuted, letterSpacing: 2),
-          ),
-        ),
     };
     return Scaffold(
       backgroundColor: c.bg,

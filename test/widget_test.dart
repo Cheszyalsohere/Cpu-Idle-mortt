@@ -51,9 +51,32 @@ void main() {
     await tester.pump();
     expect(container.read(gameProvider).s.gems, 50);
 
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a free card pack fills the collection and AUTO crew', (tester) async {
+    final container = await boot(tester);
+    await tester.tap(find.text('Toko'));
+    await tester.pump();
+    await tester.tap(find.text('AMBIL').at(2)); // rare pack (5 cards)
+    await tester.pump();
+    expect(find.text('PACK LANGKA'), findsWidgets);
+    final s = container.read(gameProvider).s;
+    expect(s.collection.owned.values.fold(0, (a, b) => a + b), 5);
+    await tester.tap(find.text('OK'));
+    await tester.pump(const Duration(milliseconds: 400));
+
     await tester.tap(find.text('Koleksi'));
     await tester.pump();
-    expect(find.text('Koleksi: Segera'), findsOneWidget);
+    expect(find.text('KOLEKSI'), findsOneWidget);
+    expect(find.text('SLOT CREW · 7NM'), findsOneWidget);
+    expect(find.text('HEADHUNT'), findsOneWidget);
+    final crewOwned = s.collection.owned.keys.any((id) => !id.startsWith('m_'));
+    expect(s.collection.chipCrew[0].isNotEmpty, crewOwned, reason: 'AUTO places owned crew');
+
+    await tester.tap(find.text('ALBUM'));
+    await tester.pump();
+    expect(find.text('MODEL'), findsWidgets);
     await tester.pump(const Duration(seconds: 3));
   });
 
