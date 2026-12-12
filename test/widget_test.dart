@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flame/game.dart';
+import 'dart:convert';
+
 import 'package:silicon_rise/app.dart';
+import 'package:silicon_rise/core/models/game_state.dart';
 import 'package:silicon_rise/game/rig_game.dart';
 import 'package:silicon_rise/state/game_controller.dart';
 
@@ -63,5 +66,25 @@ void main() {
     expect(game.size.x, greaterThan(0));
     expect(game.packets.emitters, isNotEmpty);
     expect(game.packets.activeCount, greaterThan(0));
+  });
+
+  testWidgets('Welcome back sheet after time away; AMBIL x2 doubles the money', (tester) async {
+    final saved = GameState.newGame(nowMs: DateTime.now().millisecondsSinceEpoch - 3600 * 1000);
+    SharedPreferences.setMockInitialValues({'save_v1': jsonEncode(saved.toJson())});
+    final container = await boot(tester);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('WELCOME BACK'), findsOneWidget);
+    final pending = container.read(gameProvider).s.pendingOffline;
+    final cash = container.read(gameProvider).s.cash;
+    expect(pending, greaterThan(0));
+
+    await tester.tap(find.text('AMBIL ×2'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('WELCOME BACK'), findsNothing);
+    expect(container.read(gameProvider).s.cash, greaterThanOrEqualTo(cash + pending * 2));
+    await tester.pump(const Duration(seconds: 3));
   });
 }

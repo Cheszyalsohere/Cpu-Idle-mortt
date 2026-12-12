@@ -159,4 +159,7 @@ abstract final class Balance {
   // --- save ---
   static const autosaveSeconds = 15.0;
   static const tickHz = 10;
+
+  /// A tick gap longer than this (app suspended) is handled by the offline catch-up.
+  static const onlineGapSeconds = 5.0;
 }

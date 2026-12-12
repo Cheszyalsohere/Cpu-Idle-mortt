@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/sim/offline.dart';
 import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/common.dart';
+import '../widgets/welcome_back_sheet.dart';
 import 'rig_screen.dart';
 import 'shop_screen.dart';
 
@@ -33,11 +35,30 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.detached) {
-      ref.read(gameProvider.notifier).save();
+    final game = ref.read(gameProvider.notifier);
+    switch (state) {
+      case AppLifecycleState.paused || AppLifecycleState.hidden || AppLifecycleState.detached:
+        game.pause();
+      case AppLifecycleState.inactive:
+        game.save();
+      case AppLifecycleState.resumed:
+        game.resume();
     }
+  }
+
+  OfflineResult? _shownWelcome;
+  bool _welcomeOpen = false;
+
+  /// Show the Welcome back sheet once per result; never stack two (the open one
+  /// already shows the combined pendingOffline).
+  void _maybeWelcome(OfflineResult? r) {
+    if (r == null || identical(r, _shownWelcome) || _welcomeOpen) return;
+    _shownWelcome = r;
+    _welcomeOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) await showWelcomeBack(context, r);
+      _welcomeOpen = false;
+    });
   }
 
   void _onTap(NavTab tab) {
@@ -50,6 +71,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(gameProvider.select((v) => v.welcome), (_, r) => _maybeWelcome(r));
     final c = context.rig;
     final Widget body = switch (_tab) {
       NavTab.rig => const RigScreen(),
