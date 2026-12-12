@@ -1,0 +1,202 @@
+[
+ {
+  "id": "users",
+  "group": "ingress",
+  "name": "Users",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Sumber semua request. Tiap user ngirim request ke rig lu tiap detik, dan tiap request yang selesai = duit.",
+  "real": "Klien (aplikasi, browser, aplikasi lain) yang manggil server atau API lu. Trafik makin ramai, potensi pendapatan makin besar, tapi beban server juga naik.",
+  "risk": "Jumlah user cuma naik lewat kontrak dan riset. Kalau mandek, income mentok walaupun core lu banyak yang nganggur.",
+  "tip": "Kalau cluster sering nganggur tapi antrean kosong, berarti masalahnya kurang user, bukan kurang core."
+ },
+ {
+  "id": "uplink",
+  "group": "ingress",
+  "name": "Uplink",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Batas berapa request per detik yang boleh masuk ke rig.",
+  "real": "Kapasitas jaringan (Gbps) antara server dan internet. Kalau \"pipa\"-nya kecil, data numpuk di jaringan sebelum sempat sampai ke server.",
+  "risk": "Request di atas batas langsung DITOLAK. Core dan billing lu kerja di bawah kapasitas.",
+  "tip": "Upgrade ini baru kerasa kalau Compute lu udah longgar."
+ },
+ {
+  "id": "queue",
+  "group": "ingress",
+  "name": "Antrean",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Tempat request nunggu sebelum diproses core. Angka 17/29 artinya 17 slot terisi dari 29.",
+  "real": "Buffer atau queue (misalnya backlog koneksi server, atau message queue kayak RabbitMQ dan Kafka) yang nahan lonjakan trafik sebentar biar nggak langsung ditolak.",
+  "risk": "Antrean penuh → request baru DITOLAK. Di dunia nyata ini muncul sebagai error 503 Service Unavailable. Duit dari request itu hilang.",
+  "tip": "Antrean cuma nolong lonjakan sesaat. Kalau penuh terus, akar masalahnya di Compute, bukan di antrean."
+ },
+ {
+  "id": "loadbalancer",
+  "group": "ingress",
+  "name": "Load Balancer",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Di rig lu, request otomatis dibagi ke semua cluster sesuai kapasitasnya. Jadi ini udah jalan sendiri, nggak perlu di-upgrade.",
+  "real": "Software atau perangkat (Nginx, HAProxy, AWS Elastic Load Balancer) yang nyebar request ke banyak server biar nggak ada satu server yang kewalahan.",
+  "risk": "Satu cluster PENUH sementara cluster lain nganggur. Kapasitas yang udah lu beli kebuang.",
+  "tip": "Lihat tag di bawah tiap cluster. Kalau ada yang PENUH, tambah core atau clock di cluster itu."
+ },
+ {
+  "id": "tokenizer",
+  "group": "compute",
+  "name": "Tokenizer",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Memecah 1 request jadi beberapa token. Billing dihitung per token.",
+  "real": "Model AI (LLM) nggak membaca kalimat utuh, tapi potongan teks yang disebut token. Dalam bahasa Inggris, 1 token kira-kira ¾ kata. API AI menagih biaya per token.",
+  "risk": "Nggak bisa di-upgrade. Tapi ingat: makin banyak token per request, makin besar duitnya dan makin berat juga kerja core.",
+  "tip": "Node baru punya token per request lebih sedikit tapi harga per token lebih tinggi."
+ },
+ {
+  "id": "cores",
+  "group": "compute",
+  "name": "Core",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Unit yang ngerjain token. Lebih banyak core = lebih banyak token diproses barengan.",
+  "real": "CPU modern punya banyak core, dan tiap core bisa ngerjain tugasnya sendiri secara paralel. Server melayani banyak user sekaligus dengan membagi kerja ke banyak core.",
+  "risk": "Compute jadi bottleneck: antrean numpuk, lalu penuh, lalu request ditolak.",
+  "tip": "Tiap core nambah watt dan panas. Cek PSU dan suhu sebelum ngisi penuh."
+ },
+ {
+  "id": "cluster",
+  "group": "compute",
+  "name": "Cluster",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Wadah 16 core. Tambah cluster = slot core baru.",
+  "real": "Core di dalam chip dikelompokkan, misalnya CCX di prosesor AMD. Core dalam satu kelompok berbagi cache, jadi komunikasi antar-core di grup yang sama lebih cepat.",
+  "risk": "Upgrade Core mentok di MAX karena slotnya habis.",
+  "tip": "Cluster mahal tapi naiknya lompat. Simpan duit kalau Core udah hampir MAX."
+ },
+ {
+  "id": "clock",
+  "group": "compute",
+  "name": "Clock (GHz)",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Kecepatan tiap core. Naik → token/s naik, tapi panas dan watt juga naik.",
+  "real": "GHz = miliar siklus per detik. Daya dinamis chip kira-kira P ≈ C·V²·f. Clock tinggi butuh voltase lebih tinggi, jadi panas naik jauh lebih cepat daripada kecepatannya.",
+  "risk": "Tiap core lambat. Sebaliknya, kalau dinaikin terus tanpa cooling, chip bakal throttle dan malah melambat.",
+  "tip": "Naikin Clock bareng Fan atau Radiator, jangan sendirian."
+ },
+ {
+  "id": "npu",
+  "group": "compute",
+  "name": "NPU",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Unit khusus AI. Request AI diproses 3x lebih cepat dibanding core biasa.",
+  "real": "Neural Processing Unit adalah chip khusus perkalian matriks untuk menjalankan model AI. Untuk tugas itu jauh lebih cepat dan hemat daya daripada CPU. HP sekarang pun banyak yang punya NPU.",
+  "risk": "Request AI dikerjain core biasa: lambat dan boros watt.",
+  "tip": "Kebuka setelah chip punya 4/4 cluster. Beli lewat tab NPU."
+ },
+ {
+  "id": "hbm",
+  "group": "memory",
+  "name": "Memory (HBM)",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Menyuplai data ke core tiap cluster. Angka tok/s = batas maksimal yang bisa disuplai.",
+  "real": "Memori menyimpan data yang sedang dipakai. HBM (High Bandwidth Memory) ditumpuk dekat chip supaya bandwidth-nya sangat besar. Core secepat apa pun bakal nganggur kalau datanya telat. Kondisi ini disebut memory-bound.",
+  "risk": "Kalau HBM lebih kecil dari kemampuan core, nambah core atau clock nggak ngaruh sama sekali.",
+  "tip": "Kalau beli Core tapi tok/s nggak naik, cek angka HBM dulu."
+ },
+ {
+  "id": "psu",
+  "group": "power",
+  "name": "PSU",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Total daya maksimal rig. Kalau watt semua core melebihi PSU, sebagian core mati.",
+  "real": "Power Supply Unit mengubah listrik PLN jadi tegangan yang dibutuhkan komponen. Kalau beban melebihi kapasitasnya, komputer bisa mati mendadak atau restart.",
+  "risk": "Lu beli core dan clock tapi nggak kepakai karena nggak kebagian daya. Duit upgrade kebuang.",
+  "tip": "Selalu sisakan ruang daya sekitar 15–20% buat boost dan lonjakan."
+ },
+ {
+  "id": "efficiency",
+  "group": "power",
+  "name": "Efisiensi",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Node yang lebih kecil butuh watt lebih sedikit per core.",
+  "real": "Performance per watt. Dipengaruhi node fabrikasi chip dan efisiensi PSU (sertifikasi 80 Plus). Data center bayar listrik plus pendinginan, jadi efisiensi = untung langsung.",
+  "risk": "PSU cepat penuh, dan lu terpaksa beli PSU mahal terus.",
+  "tip": "Pindah fokus ke node baru sering lebih murah daripada maksa node lama."
+ },
+ {
+  "id": "fan",
+  "group": "thermal",
+  "name": "Fan",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Membuang panas keluar rig. Maksimal 8 kipas.",
+  "real": "Kipas mengalirkan udara lewat heatsink. Makin besar aliran udaranya, makin cepat panas pindah dari chip ke udara.",
+  "risk": "Suhu naik sampai limit → throttle → kecepatan anjlok.",
+  "tip": "Upgrade termurah di cabang Thermal. Ambil duluan."
+ },
+ {
+  "id": "radiator",
+  "group": "thermal",
+  "name": "Radiator",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Menaikkan batas suhu sebelum chip throttle.",
+  "real": "Radiator adalah sirip luas buat melepas panas cairan pendingin ke udara. CPU sungguhan otomatis nurunin clock (thermal throttling) kalau mendekati suhu maksimumnya, biasanya sekitar 95–100°C, biar chipnya nggak rusak.",
+  "risk": "Chip sering throttle. Semua upgrade Compute lu jadi nggak maksimal.",
+  "tip": "Lihat suhu di pojok kanan bawah rig. Kalau mepet limit, ini prioritas."
+ },
+ {
+  "id": "liquid",
+  "group": "thermal",
+  "name": "Liquid cooling",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Label pendingin di rig naik dari AIR ke LIQUID (lalu IMMERSION) seiring level riset Heatsink Design.",
+  "real": "Air bisa menyerap dan memindahkan panas jauh lebih baik daripada udara. Data center AI modern makin banyak pakai pendinginan cair karena chip-nya terlalu panas buat kipas doang.",
+  "risk": "Di node kecil dengan clock tinggi, fan doang nggak cukup.",
+  "tip": "Naikin lewat riset Heatsink Design di Lab cabang Thermal."
+ },
+ {
+  "id": "bottleneck",
+  "group": "konsep",
+  "name": "Bottleneck",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Throughput rig = bagian PALING LEMAH di antara Ingress, Compute, Memory, Power, dan Thermal. Titik oranye di tab dan label BOTTLENECK nunjukin di mana.",
+  "real": "Prinsip dasar sistem apa pun: rantai sekuat mata rantai terlemahnya. Engineer yang men-scale server selalu cari bottleneck dulu, baru upgrade.",
+  "risk": "Upgrade bagian yang bukan bottleneck = buang duit. Income nggak naik.",
+  "tip": "Selalu buka tab yang ada titik oranyenya duluan."
+ },
+ {
+  "id": "billing",
+  "group": "konsep",
+  "name": "Billing $/token",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Harga per token, sumber duit lu.",
+  "real": "Model bisnis API AI: pelanggan bayar per juta token input dan output. Makin efisien server lu, makin besar margin dari harga yang sama.",
+  "risk": "Harga nggak naik sendiri. Naiknya lewat node baru dan riset.",
+  "tip": "Chip node baru punya $/token jauh lebih tinggi."
+ },
+ {
+  "id": "node",
+  "group": "konsep",
+  "name": "Node (7nm, 5nm)",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Tiap node = chip baru di socket board yang jalan paralel. Node kecil lebih kencang dan hemat.",
+  "real": "Proses fabrikasi chip. Makin kecil node, transistor makin rapat: lebih banyak, lebih cepat, lebih hemat daya. Fun fact: angka \"nm\" sekarang lebih ke nama pemasaran, bukan ukuran fisik transistor beneran.",
+  "risk": "Tetap di node lama = income kecil.",
+  "tip": "Chip lama tetap jalan. Nggak perlu di-max, fokus ke chip terbaru."
+ },
+ {
+  "id": "contract",
+  "group": "konsep",
+  "name": "Kontrak",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Target jumlah request terlayani dari klien. Selesai = bonus, user nambah, dan setelah 10/10 (plus target income) chip baru bisa di-build.",
+  "real": "Mirip SLA (Service Level Agreement): klien bayar kalau layanan lu sanggup menangani volume tertentu dengan andal.",
+  "risk": "Socket node berikutnya nggak bakal kebuka.",
+  "tip": "Request yang ditolak nggak dihitung ke kontrak. Benerin antrean dulu."
+ },
+ {
+  "id": "offline",
+  "group": "konsep",
+  "name": "Offline",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Semua chip tetap menghasilkan duit saat app ditutup, maksimal 8 jam (bisa sampai 24 jam lewat riset Offline Window).",
+  "real": "Game idle nggak benar-benar jalan di background. Waktu app dibuka lagi, game menghitung selisih waktu dan mensimulasikan apa yang terjadi selama itu.",
+  "risk": "Lewat batas jam offline, sisa waktunya nggak dihitung.",
+  "tip": "Buka app minimal sekali tiap 8 jam biar nggak ada waktu kebuang."
+ }
+]

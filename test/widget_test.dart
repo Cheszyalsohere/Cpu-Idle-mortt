@@ -154,4 +154,25 @@ void main() {
     expect(find.text('PUNYA 2/4'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('Kamus Rig opens from the billing pill and switches entries', (tester) async {
+    await boot(tester);
+    await tester.tap(find.textContaining('BILLING'));
+    for (var i = 0; i < 5 && find.text('KAMUS RIG').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('KAMUS RIG'), findsOneWidget);
+    expect(find.text(r'Billing $/token'), findsWidgets);
+    expect(find.text('DI GAME'), findsOneWidget);
+    expect(find.text('DI DUNIA NYATA'), findsOneWidget);
+
+    await tester.tap(find.text('THERMAL').last);
+    await tester.pump();
+    expect(find.text('Fan'), findsWidgets);
+    await tester.tap(find.text('Radiator'));
+    await tester.pump();
+    expect(find.text('KALAU NGGAK DI-UPGRADE'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
 }

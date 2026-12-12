@@ -6,6 +6,7 @@ import '../../core/models/game_state.dart';
 import '../../core/sim/simulator.dart';
 import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
+import 'kamus_sheet.dart';
 import 'rig_modals.dart';
 
 /// Billing row (34): boost button · BILLING $/tok · output tok/s (8.1). Chip-local data.
@@ -30,35 +31,47 @@ class BillingRow extends ConsumerWidget {
           borderRadius: BorderRadius.circular(Tokens.rPill),
           border: Border.all(color: boosts > 0 ? c.cyan : c.cardBorder, width: 1.5),
         ),
-        child: Row(children: [
-          Icon(Icons.bolt, size: 15 * sc, color: c.cyan),
-          SizedBox(width: 2 * sc),
-          Text(
-            boosts > 0 ? '$boosts AKTIF' : '×2 BOOSTS',
-            style: Tokens.mono(size: 10 * sc, color: c.cyan, weight: FontWeight.w700),
-          ),
-        ]),
+        child: Row(
+          children: [
+            Icon(Icons.bolt, size: 15 * sc, color: c.cyan),
+            SizedBox(width: 2 * sc),
+            Text(
+              boosts > 0 ? '$boosts AKTIF' : '×2 BOOSTS',
+              style: Tokens.mono(size: 10 * sc, color: c.cyan, weight: FontWeight.w700),
+            ),
+          ],
+        ),
       ),
     );
 
-    final pill = Container(
-      height: 26 * sc,
-      padding: EdgeInsets.symmetric(horizontal: 10 * sc),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: c.moneyBg,
-        borderRadius: BorderRadius.circular(Tokens.rPill),
-        border: Border.all(color: c.moneyLine, width: 1.5),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text.rich(TextSpan(children: [
-          TextSpan(text: 'BILLING ', style: Tokens.ui(size: 10 * sc, color: c.textDim, weight: FontWeight.w700)),
-          TextSpan(
-            text: '${Fmt.money(billing)}/tok',
-            style: Tokens.mono(size: 12 * sc, color: c.money, weight: FontWeight.w700),
+    final pill = GestureDetector(
+      onTap: () => showKamusSheet(context, ref, 'billing'),
+      child: Container(
+        height: 26 * sc,
+        padding: EdgeInsets.symmetric(horizontal: 10 * sc),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: c.moneyBg,
+          borderRadius: BorderRadius.circular(Tokens.rPill),
+          border: Border.all(color: c.moneyLine, width: 1.5),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'BILLING ',
+                  style: Tokens.ui(size: 10 * sc, color: c.textDim, weight: FontWeight.w700),
+                ),
+                TextSpan(
+                  text: '${Fmt.money(billing)}/tok',
+                  style: Tokens.mono(size: 12 * sc, color: c.money, weight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
-        ])),
+        ),
       ),
     );
 
@@ -66,24 +79,37 @@ class BillingRow extends ConsumerWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.right,
-      TextSpan(children: [
-        TextSpan(text: 'output ', style: Tokens.ui(size: 11 * sc, color: c.textMuted)),
-        TextSpan(text: Fmt.compact(out), style: Tokens.mono(size: 12 * sc, color: c.text)),
-        TextSpan(text: ' tok/s', style: Tokens.ui(size: 11 * sc, color: c.textMuted)),
-      ]),
+      TextSpan(
+        children: [
+          TextSpan(
+            text: 'output ',
+            style: Tokens.ui(size: 11 * sc, color: c.textMuted),
+          ),
+          TextSpan(
+            text: Fmt.compact(out),
+            style: Tokens.mono(size: 12 * sc, color: c.text),
+          ),
+          TextSpan(
+            text: ' tok/s',
+            style: Tokens.ui(size: 11 * sc, color: c.textMuted),
+          ),
+        ],
+      ),
     );
 
     return SizedBox(
       height: 34 * sc,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 12 * sc),
-        child: Row(children: [
-          boost,
-          SizedBox(width: 8 * sc),
-          Flexible(flex: 3, child: pill),
-          SizedBox(width: 8 * sc),
-          Expanded(flex: 2, child: output),
-        ]),
+        child: Row(
+          children: [
+            boost,
+            SizedBox(width: 8 * sc),
+            Flexible(flex: 3, child: pill),
+            SizedBox(width: 8 * sc),
+            Expanded(flex: 2, child: output),
+          ],
+        ),
       ),
     );
   }

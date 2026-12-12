@@ -6,6 +6,7 @@ import '../../core/sim/status.dart';
 import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'kamus_sheet.dart';
 
 Color statusColor(BuildContext context, RigStatus s) {
   final c = context.rig;
@@ -58,7 +59,7 @@ class GoalStrip extends ConsumerWidget {
             label: 'Status rig ${Status.label(status)}',
             child: GestureDetector(
               onTap: () => showToast(context, Status.advice(status), accent: col, bottom: 236),
-              onLongPress: () => showSoon(context, 'Kamus Rig'),
+              onLongPress: () => showKamusSheet(context, ref, Status.kamusId(status)),
               child: Container(
                 height: 22 * sc,
                 padding: EdgeInsets.symmetric(horizontal: 8 * sc),

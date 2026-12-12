@@ -8,7 +8,7 @@ import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
 import '../../core/models/upgrade.dart';
 import '../nav.dart';
-import 'common.dart';
+import 'kamus_sheet.dart';
 import 'rig_modals.dart';
 
 /// Hosts the Flame rig inside the Rig screen and feeds it each tick.
@@ -25,12 +25,16 @@ class _RigViewState extends ConsumerState<RigView> {
   void _onTap(RigTap t) {
     switch (t) {
       case ClusterTap(:final index):
-        ref.read(gameProvider.notifier).selectCluster(index);
+        // First tap selects; tapping the selected cluster again explains it.
+        if (index == ref.read(gameProvider).s.chips[ref.read(gameProvider).s.activeChip].selectedCluster) {
+          showKamusSheet(context, ref, 'cluster');
+        } else {
+          ref.read(gameProvider.notifier).selectCluster(index);
+        }
       case SocketTap(:final npu):
         ref.read(upgradeFocusProvider.notifier).state = npu ? UpgradeId.npu : UpgradeId.clusterSlot;
       case KamusTap(:final entryId):
-        // Kamus Rig sheet arrives in M8.
-        showToast(context, 'Kamus Rig · ${entryId.toUpperCase()}: Segera');
+        showKamusSheet(context, ref, entryId);
     }
   }
 
@@ -50,10 +54,12 @@ class _RigViewState extends ConsumerState<RigView> {
         border: Border.all(color: c.rigBorder),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(children: [
-        Positioned.fill(child: GameWidget(game: _game)),
-        Positioned(top: 18 * sc, right: 78 * sc, child: const BugIcon()),
-      ]),
+      child: Stack(
+        children: [
+          Positioned.fill(child: GameWidget(game: _game)),
+          Positioned(top: 18 * sc, right: 78 * sc, child: const BugIcon()),
+        ],
+      ),
     );
   }
 }

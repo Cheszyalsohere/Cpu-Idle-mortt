@@ -4,15 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/theme_controller.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'kamus_sheet.dart';
 
 /// Settings sheet (tap avatar): theme choice (CLAUDE.md 10.1).
 Future<void> showSettingsSheet(BuildContext context) => showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: context.rig.cardBg,
-      barrierColor: context.rig.scrim,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-      builder: (_) => const _SettingsSheet(),
-    );
+  context: context,
+  backgroundColor: context.rig.cardBg,
+  barrierColor: context.rig.scrim,
+  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+  builder: (_) => const _SettingsSheet(),
+);
 
 class _SettingsSheet extends ConsumerWidget {
   const _SettingsSheet();
@@ -22,11 +23,7 @@ class _SettingsSheet extends ConsumerWidget {
     final c = context.rig;
     final sc = context.sc;
     final mode = ref.watch(themeModeProvider);
-    const options = [
-      (ThemeMode.system, 'IKUT SISTEM'),
-      (ThemeMode.dark, 'GELAP'),
-      (ThemeMode.light, 'TERANG'),
-    ];
+    const options = [(ThemeMode.system, 'IKUT SISTEM'), (ThemeMode.dark, 'GELAP'), (ThemeMode.light, 'TERANG')];
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(16 * sc, 14 * sc, 16 * sc, 20 * sc),
@@ -42,7 +39,10 @@ class _SettingsSheet extends ConsumerWidget {
               ),
             ),
             SizedBox(height: 14 * sc),
-            Text('PENGATURAN', style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w700)),
+            Text(
+              'PENGATURAN',
+              style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w700),
+            ),
             SizedBox(height: 16 * sc),
             const Caps('TEMA'),
             SizedBox(height: 8 * sc),
@@ -78,6 +78,41 @@ class _SettingsSheet extends ConsumerWidget {
                   if (m != options.last.$1) SizedBox(width: 8 * sc),
                 ],
               ],
+            ),
+            SizedBox(height: 18 * sc),
+            const Caps('BELAJAR'),
+            SizedBox(height: 8 * sc),
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.of(context).pop();
+                  showKamusSheet(context, ref, 'bottleneck');
+                },
+                child: Container(
+                  height: 42 * sc,
+                  padding: EdgeInsets.symmetric(horizontal: 12 * sc),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8 * sc),
+                    border: Border.all(color: c.cyan, width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.menu_book_outlined, size: 16 * sc, color: c.cyan),
+                      SizedBox(width: 8 * sc),
+                      Text(
+                        'KAMUS RIG',
+                        style: Tokens.mono(size: 12 * sc, color: c.cyan, weight: FontWeight.w700),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'komponen & dunia nyata',
+                        style: Tokens.ui(size: 11 * sc, color: c.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ],
         ),
