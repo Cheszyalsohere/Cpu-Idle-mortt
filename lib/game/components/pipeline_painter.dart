@@ -8,7 +8,6 @@ import 'rig_paint.dart';
 
 /// Center bottom: TOKENIZER bar, queue zone (legend, DITOLAK, funnel, status), USERS bar.
 abstract final class PipelinePainter {
-  static final _funnel = Path();
   static final _shine = Paint();
 
   static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double shownQueue, double t) {
@@ -68,53 +67,67 @@ abstract final class PipelinePainter {
       align: 1,
     );
 
-    // Funnel: wide top, narrow bottom.
-    final fw = math.min(r.width * 0.42, 90 * s);
+    // Queue rack: a server-rack style cabinet with one drive bay per slot (up to 10;
+    // with more slots each bay stands for several). Bays light up from the bottom as
+    // requests wait; each bay has a status LED on the left.
+    final fw = math.min(r.width * 0.40, 84 * s);
     final top = r.top + 4 * s;
     final bottom = r.bottom - 2 * s;
     final cx = r.center.dx;
-    final nb = fw * 0.36;
-    _funnel
-      ..reset()
-      ..moveTo(cx - fw / 2, top)
-      ..lineTo(cx + fw / 2, top)
-      ..lineTo(cx + nb / 2, bottom)
-      ..lineTo(cx - nb / 2, bottom)
-      ..close();
-    canvas.drawPath(_funnel, p.fill(Color.alphaBlend(green.withValues(alpha: 0.06), p.c.rigPanelBg)));
+    final rack = Rect.fromLTRB(cx - fw / 2, top, cx + fw / 2, bottom);
+    p.panel(canvas, rack, green, radius: 6, tint: 0.05);
+    // Side rails with screw dots.
+    final railW = 5 * s;
+    for (final x in [rack.left + 3 * s, rack.right - 3 * s - railW]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(x, rack.top + 6 * s, x + railW, rack.bottom - 5 * s),
+          Radius.circular(1.5 * s),
+        ),
+        p.fill(green.withValues(alpha: 0.12)),
+      );
+      for (var y = rack.top + 10 * s; y < rack.bottom - 8 * s; y += 9 * s) {
+        canvas.drawCircle(Offset(x + railW / 2, y), 0.9 * s, p.fill(green.withValues(alpha: 0.5)));
+      }
+    }
 
-    // Queue as a rack of slots inside the funnel, lit from the bottom as requests wait.
-    // One row per slot up to 10 rows; with more slots each row stands for several.
     final frac = f.queueCap <= 0 ? 0.0 : (shownQueue / f.queueCap).clamp(0.0, 1.0);
     final rows = math.min(10, math.max(1, f.queueCap));
-    final innerTop = top + 5 * s;
-    final innerBottom = bottom - 4 * s;
-    final rowGap = 2.5 * s;
+    final bayL = rack.left + 3 * s + railW + 3 * s;
+    final bayR = rack.right - 3 * s - railW - 3 * s;
+    final innerTop = rack.top + 6 * s;
+    final innerBottom = rack.bottom - 5 * s;
+    final rowGap = 2 * s;
     final rowH = (innerBottom - innerTop - (rows - 1) * rowGap) / rows;
     final filled = frac * rows;
-    double halfAt(double y) => (nb + (fw - nb) * ((bottom - y) / (bottom - top))) / 2;
+    final full = frac >= 0.999;
     for (var k = 0; k < rows; k++) {
       final yb = innerBottom - k * (rowH + rowGap);
-      final yt = yb - rowH;
-      final half = halfAt(yt) - 5 * s;
-      if (half <= 2 * s) continue;
-      final cell = RRect.fromRectAndRadius(
-          Rect.fromLTRB(cx - half, yt, cx + half, yb), Radius.circular(math.min(rowH / 2, 4 * s)));
+      final bay = Rect.fromLTRB(bayL, yb - rowH, bayR, yb);
+      final rr = RRect.fromRectAndRadius(bay, Radius.circular(math.min(2 * s, rowH / 3)));
       final amount = (filled - k).clamp(0.0, 1.0);
+      final ledR = math.min(1.6 * s, rowH * 0.3);
+      final led = Offset(bay.left + 4 * s, bay.center.dy);
       if (amount <= 0) {
-        canvas.drawRRect(cell, p.stroke(green.withValues(alpha: 0.22), 1));
+        canvas.drawRRect(rr, p.fill(p.c.rigPanelBg));
+        canvas.drawRRect(rr, p.stroke(p.c.rigBorder, 1));
+        canvas.drawCircle(led, ledR, p.fill(p.c.rigBorder));
         continue;
       }
       final isTop = filled - k < 1;
       final glow = isTop ? 0.75 + 0.25 * math.sin(t * 5) : 1.0;
-      canvas.drawRRect(cell, p.fill(p.c.request.withValues(alpha: (0.3 + 0.55 * amount) * glow)));
-      canvas.drawRRect(cell, p.stroke(p.c.request, 1));
+      canvas.drawRRect(rr, p.fill(p.c.request.withValues(alpha: (0.22 + 0.45 * amount) * glow)));
+      canvas.drawRRect(rr, p.stroke(p.c.request.withValues(alpha: 0.9), 1));
+      // Activity stripe and LED (red when the queue is full).
+      canvas.drawLine(
+        Offset(bay.left + 8 * s, bay.center.dy),
+        Offset(bay.right - 3 * s, bay.center.dy),
+        p.stroke(p.c.usersLight.withValues(alpha: 0.35 * amount), math.min(1.2, rowH / (3 * s))),
+      );
+      canvas.drawCircle(led, ledR, p.fill(full ? p.c.danger : p.c.money));
     }
 
-    canvas.drawPath(_funnel, p.stroke(green, 1.5));
-
     // Status text left of the funnel bottom, rate right.
-    final full = frac >= 0.999;
     final empty = f.queueFill < 0.5;
     final sx = cx - fw / 2 - 4 * s;
     p.text(
