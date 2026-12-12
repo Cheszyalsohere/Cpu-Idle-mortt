@@ -127,6 +127,7 @@ abstract final class Offline {
     s.lifetimeEarned += earned - earnedRaw;
     s.pendingOffline += earned;
     s.pendingOfflineSeconds += total;
+    s.pendingOfflineTokens += tokens;
 
     return OfflineResult(
       elapsedSeconds: elapsed,
@@ -146,9 +147,9 @@ abstract final class Offline {
     final v = math.min(r.earned, s.pendingOffline);
     s.pendingOffline -= v;
     s.cash += v;
-    s.pendingOfflineSeconds = s.pendingOffline > 0
-        ? (s.pendingOfflineSeconds - r.simulatedSeconds).clamp(0, double.infinity)
-        : 0;
+    final keep = s.pendingOffline > 0;
+    s.pendingOfflineSeconds = keep ? (s.pendingOfflineSeconds - r.simulatedSeconds).clamp(0, double.infinity) : 0;
+    s.pendingOfflineTokens = keep ? (s.pendingOfflineTokens - r.tokensServed).clamp(0, double.infinity) : 0;
   }
 
   /// Claim pending offline money; [multiplier] 2 for the free "AMBIL ×2".
@@ -158,6 +159,7 @@ abstract final class Offline {
     s.lifetimeEarned += s.pendingOffline * (multiplier - 1);
     s.pendingOffline = 0;
     s.pendingOfflineSeconds = 0;
+    s.pendingOfflineTokens = 0;
     return amount;
   }
 }

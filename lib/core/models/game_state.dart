@@ -35,6 +35,7 @@ class GameState {
     this.goalProgress = 0,
     this.pendingOffline = 0,
     this.pendingOfflineSeconds = 0,
+    this.pendingOfflineTokens = 0,
     this.lastSeenMs = 0,
     this.saveVersion = currentSaveVersion,
   })  : boostRemaining = boostRemaining ?? {},
@@ -76,6 +77,9 @@ class GameState {
   /// Seconds away that [pendingOffline] covers (for the Welcome back sheet).
   double pendingOfflineSeconds;
 
+  /// Tokens served during the unclaimed offline time (shown in Welcome back).
+  double pendingOfflineTokens;
+
   int lastSeenMs;
   int saveVersion;
 
@@ -97,6 +101,7 @@ class GameState {
         goalProgress: goalProgress,
         pendingOffline: pendingOffline,
         pendingOfflineSeconds: pendingOfflineSeconds,
+        pendingOfflineTokens: pendingOfflineTokens,
         lastSeenMs: lastSeenMs,
         saveVersion: saveVersion,
       );
@@ -118,6 +123,7 @@ class GameState {
         'goalProgress': goalProgress,
         'pendingOffline': pendingOffline,
         'pendingOfflineSeconds': pendingOfflineSeconds,
+        'pendingOfflineTokens': pendingOfflineTokens,
         'lastSeenMs': lastSeenMs,
       };
 
@@ -148,6 +154,7 @@ class GameState {
       goalProgress: d('goalProgress'),
       pendingOffline: d('pendingOffline'),
       pendingOfflineSeconds: d('pendingOfflineSeconds'),
+      pendingOfflineTokens: d('pendingOfflineTokens'),
       lastSeenMs: (j['lastSeenMs'] as num? ?? 0).toInt(),
       saveVersion: GameState.currentSaveVersion,
     );

@@ -32,6 +32,7 @@ class _WelcomeBack extends ConsumerWidget {
     final built = r.events.where((e) => e.type == SimEventType.chipBuilt).length;
     // Money still unclaimed from an earlier session counts its own time away too.
     final awaySec = ref.watch(gameProvider.select((v) => v.s.pendingOfflineSeconds));
+    final awayTok = ref.watch(gameProvider.select((v) => v.s.pendingOfflineTokens));
     final gone = awaySec > r.simulatedSeconds ? awaySec : r.simulatedSeconds;
     final away = r.capSeconds <= 0 ? 0.0 : (gone / r.capSeconds).clamp(0.0, 1.0);
 
@@ -69,7 +70,7 @@ class _WelcomeBack extends ConsumerWidget {
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(Icons.token_outlined, size: 14 * sc, color: c.token),
             SizedBox(width: 4 * sc),
-            Caps('TOKEN TERLAYANI · ${Fmt.compact(r.tokensServed)}'),
+            Caps('TOKEN TERLAYANI · ${Fmt.compact(awayTok)}'),
           ]),
           SizedBox(height: 6 * sc),
           FittedBox(

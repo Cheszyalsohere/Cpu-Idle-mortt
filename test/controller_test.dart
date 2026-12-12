@@ -108,6 +108,9 @@ void main() {
     c2.read(gameProvider);
     await c2.read(gameProvider.notifier).load();
     expect(c2.read(gameProvider).s.pendingOfflineSeconds, closeTo(603, 1));
+    final tok10min = view().s.pendingOfflineTokens;
+    expect(tok10min, greaterThan(0));
+    expect(c2.read(gameProvider).s.pendingOfflineTokens, greaterThan(tok10min), reason: 'tokens survive too');
     c2.read(gameProvider.notifier).claimOffline();
     expect(c2.read(gameProvider).s.pendingOfflineSeconds, 0);
   });
