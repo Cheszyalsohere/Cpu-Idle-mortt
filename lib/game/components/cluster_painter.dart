@@ -77,8 +77,11 @@ abstract final class ClusterPainter {
         final wave = 0.5 + 0.5 * math.sin((t / period + phase) * 2 * math.pi);
         final lo = p.c.isDark ? 0.45 : 0.55;
         final a = lo + (1 - lo) * wave;
-        canvas.drawRRect(rr, p.fill(p.c.coreFill.withValues(alpha: a)));
+        canvas.drawRRect(rr, p.fill(Color.lerp(p.c.coreFill, p.c.coreBorder, 0.25 * wave)!.withValues(alpha: a)));
         canvas.drawRRect(rr, p.stroke(p.c.coreBorder.withValues(alpha: a), 1));
+        // Die highlight: small bright corner, like light on silicon.
+        canvas.drawLine(rect.topLeft + Offset(2 * s, 2 * s), rect.topLeft + Offset(rect.width * 0.45, 2 * s),
+            p.stroke(p.c.coreBorder.withValues(alpha: 0.5 * a), 1));
       } else if (k == cl.cores) {
         canvas.drawRRect(rr, p.stroke(p.c.coreBorder.withValues(alpha: 0.5), 1));
         final m = rect.center;

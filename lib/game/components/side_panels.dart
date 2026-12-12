@@ -9,11 +9,16 @@ import 'rig_paint.dart';
 /// Left column: CLOCK (sine wave), HBM (memory stack), PSU (8 slots + load bar).
 abstract final class SidePanels {
   static final _wave = Path();
+  static final _bolt = Path();
+  static final _waveGlow = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
 
   static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double t) {
     _clock(canvas, l.clock, f, p, t);
-    _hbm(canvas, l.hbm, f, p);
-    _psu(canvas, l.psu, f, p);
+    _hbm(canvas, l.hbm, f, p, t);
+    _psu(canvas, l.psu, f, p, t);
   }
 
   static void _clock(Canvas canvas, Rect r, RigFrame f, RigPaint p, double t) {
@@ -25,6 +30,13 @@ abstract final class SidePanels {
     // Wave: frequency follows GHz, scrolls with time.
     final wave = Rect.fromLTRB(r.left + 6 * s, r.top + 22 * s, r.right - 6 * s, r.bottom - 32 * s);
     if (wave.height > 6 * s) {
+      // Oscilloscope grid.
+      final grid = p.stroke(c.withValues(alpha: 0.12), 0.7);
+      for (var i = 1; i < 4; i++) {
+        final x = wave.left + wave.width * i / 4;
+        canvas.drawLine(Offset(x, wave.top), Offset(x, wave.bottom), grid);
+      }
+      canvas.drawLine(Offset(wave.left, wave.center.dy), Offset(wave.right, wave.center.dy), grid);
       _wave.reset();
       final cycles = 1.2 + f.clockGHz * 0.8;
       for (var x = 0.0; x <= wave.width; x += 2 * s) {
@@ -35,6 +47,12 @@ abstract final class SidePanels {
           _wave.lineTo(wave.left + x, y);
         }
       }
+      if (p.c.isDark) {
+        _waveGlow
+          ..color = c.withValues(alpha: 0.55)
+          ..strokeWidth = 3.5 * s;
+        canvas.drawPath(_wave, _waveGlow);
+      }
       canvas.drawPath(_wave, p.stroke(c, 1.6));
     }
     p.label(canvas, 'C${f.selected + 1}', Offset(r.left + 6 * s, r.bottom - 30 * s), p.c.textMuted);
@@ -42,24 +60,41 @@ abstract final class SidePanels {
     p.label(canvas, 'GHz', Offset(r.right - 6 * s, r.bottom - 17 * s), p.c.textMuted, align: 1);
   }
 
-  static void _hbm(Canvas canvas, Rect r, RigFrame f, RigPaint p) {
+  static void _hbm(Canvas canvas, Rect r, RigFrame f, RigPaint p, double t) {
     final c = p.c.hbm;
     final s = p.s;
     p.panel(canvas, r, c);
     p.label(canvas, 'HBM', r.topLeft + Offset(6 * s, 5 * s), c);
 
-    // Memory stack: 4 layered dies.
-    final stack = Rect.fromLTRB(r.left + 10 * s, r.top + 22 * s, r.right - 10 * s, r.bottom - 32 * s);
+    // Memory stack: 4 dies seen from slightly above (top face + front face), with a
+    // data pulse running down through the layers.
+    final stack = Rect.fromLTRB(r.left + 9 * s, r.top + 22 * s, r.right - 9 * s, r.bottom - 32 * s);
     if (stack.height > 8 * s) {
       const layers = 4;
       final lh = stack.height / layers;
-      for (var i = 0; i < layers; i++) {
-        final lr = Rect.fromLTWH(stack.left + i * 1.5 * s, stack.top + i * lh, stack.width - 3 * s, lh - 2 * s);
+      final depth = math.min(5 * s, lh * 0.35);
+      final pulse = (t / 1.2) % 1.0;
+      for (var i = layers - 1; i >= 0; i--) {
+        final front = Rect.fromLTWH(stack.left, stack.top + i * lh + depth, stack.width - depth, lh - depth - 1.5 * s);
+        final topFace = Path()
+          ..moveTo(front.left, front.top)
+          ..lineTo(front.left + depth, front.top - depth)
+          ..lineTo(front.right + depth, front.top - depth)
+          ..lineTo(front.right, front.top)
+          ..close();
+        final lit = (1 - ((pulse * layers - i).abs()).clamp(0.0, 1.0)) * (f.hbmTok > 0 ? 1 : 0);
+        canvas.drawPath(topFace, p.fill(c.withValues(alpha: 0.35 + 0.35 * lit)));
         canvas.drawRRect(
-          RRect.fromRectAndRadius(lr, Radius.circular(2 * s)),
-          p.fill(c.withValues(alpha: 0.18 + 0.12 * i)),
+          RRect.fromRectAndRadius(front, Radius.circular(1.5 * s)),
+          p.fill(c.withValues(alpha: 0.16 + 0.1 * i + 0.3 * lit)),
         );
-        canvas.drawRRect(RRect.fromRectAndRadius(lr, Radius.circular(2 * s)), p.stroke(c, 1));
+        canvas.drawRRect(RRect.fromRectAndRadius(front, Radius.circular(1.5 * s)), p.stroke(c, 1));
+        // Through-silicon vias.
+        for (var v = 1; v < 4; v++) {
+          final x = front.left + front.width * v / 4;
+          canvas.drawLine(Offset(x, front.top + 2 * s), Offset(x, front.bottom - 2 * s),
+              p.stroke(c.withValues(alpha: 0.35 + 0.4 * lit), 0.8));
+        }
       }
     }
     p.label(canvas, 'C${f.selected + 1}', Offset(r.left + 6 * s, r.bottom - 30 * s), p.c.textMuted);
@@ -67,12 +102,24 @@ abstract final class SidePanels {
     p.label(canvas, 'tok/s', Offset(r.right - 6 * s, r.bottom - 17 * s), p.c.textMuted, align: 1);
   }
 
-  static void _psu(Canvas canvas, Rect r, RigFrame f, RigPaint p) {
+  static void _psu(Canvas canvas, Rect r, RigFrame f, RigPaint p, double t) {
     final over = f.watts > f.psuCap;
     final c = over ? p.c.danger : p.c.psu;
     final s = p.s;
     p.panel(canvas, r, c);
     p.label(canvas, 'PSU', r.topLeft + Offset(6 * s, 5 * s), over ? c : p.c.psuBright);
+    // Lightning bolt next to the label.
+    final b = Offset(r.right - 13 * s, r.top + 5 * s);
+    _bolt
+      ..reset()
+      ..moveTo(b.dx + 5 * s, b.dy)
+      ..lineTo(b.dx + 1 * s, b.dy + 6 * s)
+      ..lineTo(b.dx + 4 * s, b.dy + 6 * s)
+      ..lineTo(b.dx + 2 * s, b.dy + 11 * s)
+      ..lineTo(b.dx + 7.5 * s, b.dy + 4.5 * s)
+      ..lineTo(b.dx + 4.5 * s, b.dy + 4.5 * s)
+      ..close();
+    canvas.drawPath(_bolt, p.fill(over ? c : p.c.psuBright));
 
     // 8 power slots (2×4), lit by load.
     final grid = Rect.fromLTRB(r.left + 8 * s, r.top + 22 * s, r.right - 8 * s, r.bottom - 46 * s);
@@ -85,8 +132,14 @@ abstract final class SidePanels {
         final row = 3 - i ~/ 2;
         final cell = Rect.fromLTWH(grid.left + col * (cw + 4 * s), grid.top + row * (ch + 3 * s), cw, ch);
         final rr = RRect.fromRectAndRadius(cell, Radius.circular(2 * s));
-        if (i < lit) canvas.drawRRect(rr, p.fill(p.c.psuBright.withValues(alpha: 0.75)));
-        canvas.drawRRect(rr, p.stroke(i < lit ? p.c.psuBright : p.c.divider, 1));
+        if (i < lit) {
+          // Charge wave runs bottom → top through the lit cells.
+          final w = 0.5 + 0.5 * math.sin((t * 1.6 - (i ~/ 2) * 0.22) * 2 * math.pi);
+          canvas.drawRRect(rr, p.fill(p.c.psuBright.withValues(alpha: 0.5 + 0.4 * w)));
+          canvas.drawRRect(rr, p.stroke(p.c.psuBright, 1));
+        } else {
+          p.dashedRRect(canvas, rr, p.c.rigBorder);
+        }
       }
     }
 

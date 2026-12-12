@@ -9,17 +9,33 @@ import 'rig_paint.dart';
 /// Center bottom: TOKENIZER bar, queue zone (legend, DITOLAK, funnel, status), USERS bar.
 abstract final class PipelinePainter {
   static final _funnel = Path();
+  static final _liquid = Path();
+  static final _shine = Paint();
 
-  static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double shownQueue) {
-    _tokenizer(canvas, l.tokenizer, f, p);
-    _queue(canvas, l.queueZone, f, p, shownQueue);
-    _users(canvas, l.users, f, p);
+  static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double shownQueue, double t) {
+    _tokenizer(canvas, l.tokenizer, f, p, t);
+    _queue(canvas, l.queueZone, f, p, shownQueue, t);
+    _users(canvas, l.users, f, p, t);
   }
 
-  static void _tokenizer(Canvas canvas, Rect r, RigFrame f, RigPaint p) {
+  static void _tokenizer(Canvas canvas, Rect r, RigFrame f, RigPaint p, double t) {
     final s = p.s;
     final c = p.c.token;
     p.panel(canvas, r, c, radius: 6, tint: 0.1);
+    // A highlight sweeps across while requests are being split into tokens.
+    if (f.servedTok > 0) {
+      final k = (t / 1.8) % 1.0;
+      final x = r.left - 30 * s + (r.width + 60 * s) * k;
+      _shine.shader = Gradient.linear(Offset(x - 30 * s, 0), Offset(x + 30 * s, 0), [
+        c.withValues(alpha: 0),
+        c.withValues(alpha: p.c.isDark ? 0.22 : 0.16),
+        c.withValues(alpha: 0),
+      ], const [0, 0.5, 1]);
+      canvas.save();
+      canvas.clipRRect(RRect.fromRectAndRadius(r.deflate(1.5 * s), Radius.circular(5 * s)));
+      canvas.drawRect(r, _shine);
+      canvas.restore();
+    }
     p.label(canvas, 'TOKENIZER', Offset(r.left + 7 * s, r.center.dy - 5 * s), c);
     p.text(
       canvas,
@@ -31,7 +47,7 @@ abstract final class PipelinePainter {
     );
   }
 
-  static void _queue(Canvas canvas, Rect r, RigFrame f, RigPaint p, double shownQueue) {
+  static void _queue(Canvas canvas, Rect r, RigFrame f, RigPaint p, double shownQueue, double t) {
     final s = p.s;
     final green = p.c.moneyLine;
 
@@ -66,21 +82,34 @@ abstract final class PipelinePainter {
       ..lineTo(cx - nb / 2, bottom)
       ..close();
     canvas.drawPath(_funnel, p.fill(Color.alphaBlend(green.withValues(alpha: 0.06), p.c.rigPanelBg)));
-    canvas.drawPath(_funnel, p.stroke(green, 1.5));
 
-    // Blue column in the middle rises with queueFill.
+    // Queue as liquid inside the funnel: wavy surface at the fill level.
     final frac = f.queueCap <= 0 ? 0.0 : (shownQueue / f.queueCap).clamp(0.0, 1.0);
-    final colW = nb * 0.55;
-    final colH = (bottom - top - 6 * s) * frac;
-    if (colH > 0.5) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(cx - colW / 2, bottom - 3 * s - colH, colW, colH),
-          Radius.circular(2 * s),
-        ),
-        p.fill(p.c.request.withValues(alpha: 0.85)),
-      );
+    final inner = bottom - top - 3 * s;
+    final level = bottom - 1.5 * s - inner * frac;
+    if (frac > 0.005) {
+      double halfAt(double y) => (nb + (fw - nb) * ((bottom - y) / (bottom - top))) / 2 - 2 * s;
+      final amp = 1.6 * s * (0.4 + 0.6 * math.min(1.0, f.admitted / math.max(1.0, f.serviceReq)));
+      final w0 = halfAt(level);
+      _liquid.reset();
+      _liquid.moveTo(cx - w0, level);
+      const n = 16;
+      for (var i = 1; i <= n; i++) {
+        final x = cx - w0 + 2 * w0 * i / n;
+        _liquid.lineTo(x, level + math.sin(i / n * 2 * math.pi * 1.5 + t * 3) * amp);
+      }
+      final wb = halfAt(bottom - 1.5 * s);
+      _liquid
+        ..lineTo(cx + wb, bottom - 1.5 * s)
+        ..lineTo(cx - wb, bottom - 1.5 * s)
+        ..close();
+      _shine.shader = Gradient.linear(Offset(0, level), Offset(0, bottom), [
+        p.c.request.withValues(alpha: 0.9),
+        p.c.request.withValues(alpha: 0.45),
+      ]);
+      canvas.drawPath(_liquid, _shine);
     }
+    canvas.drawPath(_funnel, p.stroke(green, 1.5));
 
     // Status text left of the funnel bottom, rate right.
     final full = frac >= 0.999;
@@ -112,15 +141,17 @@ abstract final class PipelinePainter {
     );
   }
 
-  static void _users(Canvas canvas, Rect r, RigFrame f, RigPaint p) {
+  static void _users(Canvas canvas, Rect r, RigFrame f, RigPaint p, double t) {
     final s = p.s;
     final c = p.c.users;
     p.panel(canvas, r, c, radius: 6, tint: 0.12);
+    // Icons pulse gently, like devices sending requests.
+    final pulse = 0.65 + 0.35 * (0.5 + 0.5 * math.sin(t * 2 * math.pi / 1.4));
 
     // Phone · laptop · phone icons.
     final y = r.center.dy;
     var x = r.left + 8 * s;
-    final ic = p.stroke(p.c.usersLight, 1.3);
+    final ic = p.stroke(p.c.usersLight.withValues(alpha: pulse), 1.3);
     void phone() {
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(x, y - 6 * s, 7 * s, 12 * s), Radius.circular(1.5 * s)),

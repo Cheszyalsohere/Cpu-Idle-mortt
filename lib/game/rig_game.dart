@@ -7,6 +7,7 @@ import 'package:flame/game.dart';
 
 import '../core/balance.dart';
 import '../ui/theme/tokens.dart';
+import 'components/board_painter.dart';
 import 'components/cluster_painter.dart';
 import 'components/cooling_painter.dart';
 import 'components/pipeline_painter.dart';
@@ -59,10 +60,15 @@ class RigGame extends FlameGame {
     if (identical(c, _colors)) return;
     _colors = c;
     _paint = null; // rebuild cached paints & text styles for the new theme
+    _board = null;
   }
 
   RigLayout get layout => _layout ??= RigLayout.of(Size(size.x, size.y));
   RigPaint get paint => _paint ??= RigPaint(_colors, layout.s);
+
+  /// Circuit-board background, recorded once per layout and theme.
+  Picture? _board;
+  Picture get board => _board ??= BoardPainter.record(layout, paint);
 
   @override
   Color backgroundColor() => const Color(0x00000000);
@@ -80,6 +86,7 @@ class RigGame extends FlameGame {
     if (l != null && l.size.width == size.x && l.size.height == size.y) return;
     _layout = null;
     _paint = null;
+    _board = null;
   }
 
   @override
@@ -147,10 +154,11 @@ class _RigBoard extends PositionComponent with HasGameReference<RigGame>, TapCal
     final l = g.layout;
     final p = g.paint;
     final f = g.frame;
+    canvas.drawPicture(g.board);
     SidePanels.paint(canvas, l, f, p, g.time);
     ClusterPainter.paint(canvas, l, f, p, g.time);
-    PipelinePainter.paint(canvas, l, f, p, g.shownQueue);
-    CoolingPainter.paint(canvas, l, f, p, g.fanAngle);
+    PipelinePainter.paint(canvas, l, f, p, g.shownQueue, g.time);
+    CoolingPainter.paint(canvas, l, f, p, g.fanAngle, g.time);
     g.packets.render(canvas, p);
   }
 }

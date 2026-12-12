@@ -1,4 +1,6 @@
-import 'package:flutter/painting.dart';
+import 'dart:ui' show Gradient;
+
+import 'package:flutter/painting.dart' hide Gradient;
 
 import '../../ui/theme/tokens.dart';
 
@@ -15,6 +17,7 @@ class RigPaint {
   final _glow = Paint()
     ..style = PaintingStyle.stroke
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+  final _shaded = Paint()..style = PaintingStyle.fill;
   final _text = <String, TextPainter>{};
   final _styles = <int, TextStyle>{};
 
@@ -24,21 +27,36 @@ class RigPaint {
     ..color = color
     ..strokeWidth = width * s;
 
-  /// Neon panel in dark mode, flat bordered card in light mode (10.1).
+  /// Neon panel in dark mode, flat bordered card in light mode (10.1). The fill is a soft
+  /// vertical gradient with a thin highlight along the top edge, so panels read as glass
+  /// rather than flat boxes.
   void panel(Canvas canvas, Rect r, Color color, {double radius = 8, double tint = 0.07, bool dashed = false}) {
     final rr = RRect.fromRectAndRadius(r, Radius.circular(radius * s));
-    canvas.drawRRect(rr, fill(Color.alphaBlend(color.withValues(alpha: c.isDark ? tint : tint * 0.7), c.rigPanelBg)));
+    final t = c.isDark ? tint : tint * 0.7;
     if (dashed) {
+      canvas.drawRRect(rr, fill(Color.alphaBlend(color.withValues(alpha: t), c.rigPanelBg)));
       dashedRRect(canvas, rr, color.withValues(alpha: 0.7));
       return;
     }
+    _shaded.shader = Gradient.linear(r.topCenter, r.bottomCenter, [
+      Color.alphaBlend(color.withValues(alpha: t * 2.2), c.rigPanelBg),
+      Color.alphaBlend(color.withValues(alpha: t * 0.5), c.rigPanelBg),
+    ]);
+    canvas.drawRRect(rr, _shaded);
     if (c.isDark) {
       _glow
-        ..color = color.withValues(alpha: 0.35)
-        ..strokeWidth = 4 * s;
+        ..color = color.withValues(alpha: 0.32)
+        ..strokeWidth = 5 * s;
       canvas.drawRRect(rr, _glow);
     }
     canvas.drawRRect(rr, stroke(color, 1.5));
+    // Top highlight.
+    final hl = radius * s;
+    canvas.drawLine(
+      Offset(r.left + hl, r.top + 2.2 * s),
+      Offset(r.right - hl, r.top + 2.2 * s),
+      stroke(Color.lerp(color, const Color(0xFFFFFFFF), 0.5)!.withValues(alpha: c.isDark ? 0.35 : 0.5), 0.8),
+    );
   }
 
   void dashedRRect(Canvas canvas, RRect rr, Color color) {

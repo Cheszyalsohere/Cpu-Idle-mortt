@@ -10,27 +10,54 @@ import 'rig_paint.dart';
 abstract final class CoolingPainter {
   static final _blade = Path();
 
-  static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double fanAngle) {
-    _radiator(canvas, l, f, p);
+  static final _flow = Paint();
+
+  static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double fanAngle, double t) {
+    _radiator(canvas, l, f, p, t);
     _fans(canvas, l.fans, f, p, fanAngle);
     _temp(canvas, l.temp, f, p);
   }
 
-  static void _radiator(Canvas canvas, RigLayout l, RigFrame f, RigPaint p) {
+  static void _radiator(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double t) {
     final s = p.s;
     final c = p.c.heat;
     p.label(canvas, 'HEAT OUT', Offset(l.heatLabel.center.dx, l.heatLabel.top), c, align: 0.5);
     final r = l.radiator;
     p.panel(canvas, r, c);
-    // Horizontal fins; brighter when hotter.
     final heat = ((f.temp - Balance.tempBase) / (f.tempLimit - Balance.tempBase)).clamp(0.15, 1.0);
-    final fins = math.max(4, (r.height / (7 * s)).floor());
-    final step = (r.height - 10 * s) / fins;
-    final paint = p.stroke(c.withValues(alpha: 0.35 + 0.6 * heat), 1.4);
-    for (var i = 0; i <= fins; i++) {
-      final y = r.top + 5 * s + i * step;
-      canvas.drawLine(Offset(r.left + 6 * s, y), Offset(r.right - 6 * s, y), paint);
+    final inner = r.deflate(5 * s);
+
+    // Coolant pipes on both sides.
+    final pipe = p.stroke(c.withValues(alpha: 0.55), 2.2);
+    canvas
+      ..drawLine(Offset(inner.left + 1 * s, inner.top), Offset(inner.left + 1 * s, inner.bottom), pipe)
+      ..drawLine(Offset(inner.right - 1 * s, inner.top), Offset(inner.right - 1 * s, inner.bottom), pipe);
+
+    // Fins: thin rounded bars between the pipes, hotter (brighter) toward the bottom.
+    final fins = math.max(4, (inner.height / (6 * s)).floor());
+    final step = inner.height / fins;
+    final fx0 = inner.left + 4 * s;
+    final fx1 = inner.right - 4 * s;
+    for (var i = 0; i < fins; i++) {
+      final y = inner.top + (i + 0.5) * step;
+      final warm = 0.25 + 0.6 * heat * (0.4 + 0.6 * i / fins);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(fx0, y - 1 * s, fx1, y + 1 * s), Radius.circular(1 * s)),
+        p.fill(c.withValues(alpha: warm)),
+      );
     }
+
+    // Heat flow: a bright band rising through the fins, faster when hot.
+    final period = 2.6 - 1.6 * heat;
+    final k = (t / period) % 1.0;
+    final by = inner.bottom - inner.height * k;
+    final band = 22 * s;
+    _flow.shader = Gradient.linear(Offset(0, by - band), Offset(0, by + band), [
+      c.withValues(alpha: 0),
+      c.withValues(alpha: 0.45 * heat),
+      c.withValues(alpha: 0),
+    ], const [0, 0.5, 1]);
+    canvas.drawRect(Rect.fromLTRB(fx0, math.max(inner.top, by - band), fx1, math.min(inner.bottom, by + band)), _flow);
   }
 
   static void _fans(Canvas canvas, Rect r, RigFrame f, RigPaint p, double angle) {
@@ -45,26 +72,47 @@ abstract final class CoolingPainter {
       final row = rows - 1 - i ~/ cols;
       final rect = Rect.fromLTWH(x0 + (i % cols) * (cell + g), y0 + row * (cell + g), cell, cell);
       final on = i < f.fanCount;
-      final color = on ? p.c.temp : p.c.divider;
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(3 * s)), p.stroke(color, 1.1));
-      if (!on) continue;
-      // 3 blades, rotating.
       final ctr = rect.center;
-      final rad = cell * 0.36;
+      final rad = cell * 0.44;
+      if (!on) {
+        // Empty fan bay: faint dashed ring.
+        p.dashedRRect(
+          canvas,
+          RRect.fromRectAndRadius(Rect.fromCircle(center: ctr, radius: rad), Radius.circular(rad)),
+          p.c.rigBorder,
+        );
+        continue;
+      }
+      final color = p.c.temp;
+      // Housing: square frame with screw dots and a ring.
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(3 * s)),
+          p.fill(Color.alphaBlend(color.withValues(alpha: 0.06), p.c.rigPanelBg)));
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(3 * s)), p.stroke(color.withValues(alpha: 0.5), 1));
+      canvas.drawCircle(ctr, rad, p.stroke(color, 1.1));
+      for (final d in [rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight]) {
+        canvas.drawCircle(Offset.lerp(d, ctr, 0.14)!, 0.9 * s, p.fill(color.withValues(alpha: 0.6)));
+      }
+      // 5 curved blades with a faint motion-blur ghost.
+      final bladeR = rad * 0.86;
       canvas.save();
       canvas.translate(ctr.dx, ctr.dy);
-      canvas.rotate(angle + i * 0.7);
-      for (var b = 0; b < 3; b++) {
-        _blade
-          ..reset()
-          ..moveTo(0, 0)
-          ..quadraticBezierTo(rad * 0.9, -rad * 0.5, rad, 0)
-          ..quadraticBezierTo(rad * 0.5, rad * 0.25, 0, 0);
-        canvas.drawPath(_blade, p.fill(color.withValues(alpha: 0.75)));
-        canvas.rotate(2 * math.pi / 3);
+      for (final (offset, alpha) in [(-0.35, 0.22), (0.0, 0.8)]) {
+        canvas.save();
+        canvas.rotate(angle + i * 0.7 + offset);
+        for (var b = 0; b < 5; b++) {
+          _blade
+            ..reset()
+            ..moveTo(0, 0)
+            ..quadraticBezierTo(bladeR * 0.55, -bladeR * 0.55, bladeR, -bladeR * 0.12)
+            ..quadraticBezierTo(bladeR * 0.6, bladeR * 0.1, 0, 0);
+          canvas.drawPath(_blade, p.fill(color.withValues(alpha: alpha)));
+          canvas.rotate(2 * math.pi / 5);
+        }
+        canvas.restore();
       }
       canvas.restore();
-      canvas.drawCircle(ctr, 1.6 * s, p.fill(p.c.rigPanelBg));
+      canvas.drawCircle(ctr, rad * 0.22, p.fill(p.c.rigPanelBg));
+      canvas.drawCircle(ctr, rad * 0.22, p.stroke(color, 1));
     }
   }
 
