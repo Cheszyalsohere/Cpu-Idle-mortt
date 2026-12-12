@@ -51,10 +51,32 @@ void main() {
     await tester.pump();
     expect(container.read(gameProvider).s.gems, 50);
 
+    await tester.tap(find.text('Koleksi'));
+    await tester.pump();
+    expect(find.text('Koleksi: Segera'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('Board and Jobs screens open from the nav', (tester) async {
+    await boot(tester);
     await tester.tap(find.text('Global'));
     await tester.pump();
-    expect(find.text('Global: Segera'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('BOARD'), findsOneWidget);
+    expect(find.text('+ 5NM'), findsOneWidget);
+    expect(find.textContaining('BUILD 5NM'), findsOneWidget);
+
+    await tester.tap(find.text('Misi'));
+    await tester.pump();
+    expect(find.text('JOBS'), findsWidgets);
+    expect(find.text('Kopi Kilat'), findsOneWidget);
+    expect(find.text('ATAU'), findsWidgets);
+
+    // Back to the rig through the 7NM socket.
+    await tester.tap(find.text('Global'));
+    await tester.pump();
+    await tester.tap(find.text('7NM'));
+    await tester.pump();
+    expect(find.text('INCOME / MNT'), findsOneWidget);
   });
 
   testWidgets('rig particles run inside the Flame game', (tester) async {

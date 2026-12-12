@@ -38,6 +38,9 @@ class RigFrame {
     required this.serviceReq,
     required this.servedTok,
     required this.bufferLoad,
+    this.npuLv = 0,
+    this.npuBusy = 0,
+    this.npuPrice,
   });
 
   final List<ClusterFrame> clusters;
@@ -66,6 +69,12 @@ class RigFrame {
 
   /// Token demand ÷ token capacity (≥1 means cluster buffers are full).
   final double bufferLoad;
+
+  /// NPU level (0 = not bought yet), busy fraction, and its next price (6.10).
+  final int npuLv;
+  final double npuBusy;
+  final double? npuPrice;
+  bool get hasNpuColumn => clusters.length >= Balance.maxClusters;
 
   double get psuLoad => psuCap <= 0 ? 0 : watts / psuCap;
   bool get buffersFull => bufferLoad >= 1;
@@ -148,6 +157,11 @@ class RigFrame {
       serviceReq: cap.serviceReq,
       servedTok: a.servedTok,
       bufferLoad: cap.serviceTok <= 0 ? 1 : needTok / cap.serviceTok,
+      npuLv: chip.npuLv,
+      npuBusy: a.npuBusy,
+      npuPrice: chip.clusters.length >= Balance.maxClusters
+          ? Costs.upgradeCost(chip, UpgradeId.npu, v.s.research)
+          : null,
     );
   }
 }

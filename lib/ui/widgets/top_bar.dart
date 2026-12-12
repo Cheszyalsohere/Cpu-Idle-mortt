@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/balance.dart';
 import '../../core/economy/format.dart';
 import '../../state/game_controller.dart';
+import '../nav.dart';
 import '../theme/tokens.dart';
+import 'bottom_nav.dart';
 import 'common.dart';
 import 'settings_sheet.dart';
 
@@ -73,7 +75,7 @@ class TopBar extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   GestureDetector(
-                    onTap: () => showSoon(context, 'Board'),
+                    onTap: () => ref.read(navProvider.notifier).state = NavTab.global,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

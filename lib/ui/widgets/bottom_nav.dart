@@ -4,11 +4,11 @@ import '../theme/tokens.dart';
 
 enum NavTab {
   shop('Toko', Icons.storefront_outlined),
-  missions('Misi', Icons.flag_outlined, implemented: false),
+  missions('Misi', Icons.flag_outlined),
   rig('Rig', Icons.memory_outlined),
   lab('Lab', Icons.science_outlined),
   collection('Koleksi', Icons.inventory_2_outlined, implemented: false),
-  global('Global', Icons.public, implemented: false);
+  global('Global', Icons.public);
 
   const NavTab(this.label, this.icon, {this.implemented = true});
   final String label;

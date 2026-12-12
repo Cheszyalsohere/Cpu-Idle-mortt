@@ -30,6 +30,7 @@ class GameState {
     this.building,
     this.bestMinuteTok = 0,
     this.pendingOffline = 0,
+    this.pendingOfflineSeconds = 0,
     this.lastSeenMs = 0,
     this.saveVersion = currentSaveVersion,
   })  : boostRemaining = boostRemaining ?? {},
@@ -60,6 +61,9 @@ class GameState {
   /// Offline earnings waiting for the Welcome back claim.
   double pendingOffline;
 
+  /// Seconds away that [pendingOffline] covers (for the Welcome back sheet).
+  double pendingOfflineSeconds;
+
   int lastSeenMs;
   int saveVersion;
 
@@ -76,6 +80,7 @@ class GameState {
         building: building == null ? null : BuildState(building!.chip, building!.remainingSeconds),
         bestMinuteTok: bestMinuteTok,
         pendingOffline: pendingOffline,
+        pendingOfflineSeconds: pendingOfflineSeconds,
         lastSeenMs: lastSeenMs,
         saveVersion: saveVersion,
       );
@@ -92,6 +97,7 @@ class GameState {
         'building': building?.toJson(),
         'bestMinuteTok': bestMinuteTok,
         'pendingOffline': pendingOffline,
+        'pendingOfflineSeconds': pendingOfflineSeconds,
         'lastSeenMs': lastSeenMs,
       };
 
@@ -117,6 +123,7 @@ class GameState {
       building: j['building'] == null ? null : BuildState.fromJson(j['building'] as Map<String, dynamic>),
       bestMinuteTok: d('bestMinuteTok'),
       pendingOffline: d('pendingOffline'),
+      pendingOfflineSeconds: d('pendingOfflineSeconds'),
       lastSeenMs: (j['lastSeenMs'] as num? ?? 0).toInt(),
       saveVersion: GameState.currentSaveVersion,
     );

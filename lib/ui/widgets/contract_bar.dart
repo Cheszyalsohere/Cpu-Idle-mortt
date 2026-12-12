@@ -5,7 +5,9 @@ import '../../core/balance.dart';
 import '../../core/economy/format.dart';
 import '../../core/models/contract.dart';
 import '../../state/game_controller.dart';
+import '../nav.dart';
 import '../theme/tokens.dart';
+import 'bottom_nav.dart';
 import 'common.dart';
 
 String perkLabel(JobDef j) => switch (j.perk) {
@@ -58,7 +60,7 @@ class ContractBar extends ConsumerWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => needsChoice ? _showChoice(context, ref) : showSoon(context, 'Jobs'),
+      onTap: () => needsChoice ? _showChoice(context, ref) : ref.read(navProvider.notifier).state = NavTab.missions,
       child: Container(
         height: 52 * sc,
         margin: EdgeInsets.symmetric(horizontal: 12 * sc),

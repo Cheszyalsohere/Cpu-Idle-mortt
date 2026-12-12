@@ -87,8 +87,13 @@ class GameController extends Notifier<GameView> {
   /// Simulate from lastSeenMs to now in offline blocks and queue the Welcome back sheet.
   void _catchUp({bool force = false}) {
     final r = Offline.catchUp(_s, _now());
-    if (r.showWelcomeBack || (force && _s.pendingOffline > 0)) {
+    final prev = _welcome;
+    if (prev != null) {
+      _welcome = prev.merge(r); // sheet still open: fold this gap into it
+    } else if (r.showWelcomeBack || (force && _s.pendingOffline > 0)) {
       _welcome = r;
+    } else {
+      Offline.settle(_s, r);
     }
     _publish(Simulator.step(_s, 0));
     save();
@@ -170,8 +175,23 @@ class GameController extends Notifier<GameView> {
     selectCluster((c.selectedCluster + 1) % c.clusters.length);
   }
 
-  void chooseJob(int step, int option) {
-    if (Actions.chooseJob(_s, _s.activeChip, step, option)) _changed();
+  void chooseJob(int step, int option, {int? chip}) {
+    if (Actions.chooseJob(_s, chip ?? _s.activeChip, step, option)) _changed();
+  }
+
+  /// Open chip [i] in the Rig screen (only built chips).
+  void setActiveChip(int i) {
+    if (i < 0 || i >= _s.chips.length || !_s.chips[i].unlocked) return;
+    _s.activeChip = i;
+    _debouncer.reset();
+    _changed(persist: false);
+  }
+
+  /// Pay the socket and start the build timer of the next chip (6.8).
+  bool startBuild() {
+    final ok = Actions.startBuild(_s, state.incomePerSec * 60);
+    if (ok) _changed();
+    return ok;
   }
 
   double claimMoney(int i) {

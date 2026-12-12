@@ -66,10 +66,31 @@ class OfflineResult {
     return (InsightKind.smooth, 0);
   }
 
-  Bottleneck get mainBottleneck => bottleneckSeconds.entries
-      .where((e) => e.key != Bottleneck.none)
-      .fold<MapEntry<Bottleneck, double>?>(null, (a, e) => a == null || e.value > a.value ? e : a)
-      ?.key ?? Bottleneck.none;
+  /// Two catch-ups back to back (the sheet was still open): one combined report.
+  OfflineResult merge(OfflineResult o) {
+    final tok = tokensServed + o.tokensServed;
+    return OfflineResult(
+      elapsedSeconds: elapsedSeconds + o.elapsedSeconds,
+      simulatedSeconds: simulatedSeconds + o.simulatedSeconds,
+      capSeconds: math.max(capSeconds, o.capSeconds),
+      earned: earned + o.earned,
+      tokensServed: tok,
+      rejected: rejected + o.rejected,
+      npuShare: tok > 0 ? (npuShare * tokensServed + o.npuShare * o.tokensServed) / tok : 0,
+      bottleneckSeconds: {
+        for (final k in {...bottleneckSeconds.keys, ...o.bottleneckSeconds.keys})
+          k: (bottleneckSeconds[k] ?? 0) + (o.bottleneckSeconds[k] ?? 0),
+      },
+      events: [...events, ...o.events],
+    );
+  }
+
+  Bottleneck get mainBottleneck =>
+      bottleneckSeconds.entries
+          .where((e) => e.key != Bottleneck.none)
+          .fold<MapEntry<Bottleneck, double>?>(null, (a, e) => a == null || e.value > a.value ? e : a)
+          ?.key ??
+      Bottleneck.none;
 }
 
 abstract final class Offline {
@@ -105,6 +126,7 @@ abstract final class Offline {
     s.cash -= earnedRaw;
     s.lifetimeEarned += earned - earnedRaw;
     s.pendingOffline += earned;
+    s.pendingOfflineSeconds += total;
 
     return OfflineResult(
       elapsedSeconds: elapsed,
@@ -119,12 +141,23 @@ abstract final class Offline {
     );
   }
 
+  /// A short gap (no Welcome back): its money goes straight to the balance.
+  static void settle(GameState s, OfflineResult r) {
+    final v = math.min(r.earned, s.pendingOffline);
+    s.pendingOffline -= v;
+    s.cash += v;
+    s.pendingOfflineSeconds = s.pendingOffline > 0
+        ? (s.pendingOfflineSeconds - r.simulatedSeconds).clamp(0, double.infinity)
+        : 0;
+  }
+
   /// Claim pending offline money; [multiplier] 2 for the free "AMBIL ×2".
   static double claim(GameState s, {double multiplier = 1}) {
     final amount = s.pendingOffline * multiplier;
     s.cash += amount;
     s.lifetimeEarned += s.pendingOffline * (multiplier - 1);
     s.pendingOffline = 0;
+    s.pendingOfflineSeconds = 0;
     return amount;
   }
 }

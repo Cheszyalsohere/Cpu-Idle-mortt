@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/balance.dart';
 import '../../core/sim/offline.dart';
+import '../../core/sim/simulator.dart';
 import '../../state/game_controller.dart';
+import '../nav.dart';
 import '../theme/tokens.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/common.dart';
+import '../widgets/contract_bar.dart';
 import '../widgets/welcome_back_sheet.dart';
+import 'board_screen.dart';
+import 'jobs_screen.dart';
 import 'rig_screen.dart';
 import 'shop_screen.dart';
 
@@ -19,7 +25,6 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserver {
-  NavTab _tab = NavTab.rig;
 
   @override
   void initState() {
@@ -61,24 +66,46 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
     });
   }
 
+  /// Toast for things that happen while playing (chip built, job done).
+  void _announce(List<SimEvent> events) {
+    if (events.isEmpty || !mounted) return;
+    final c = context.rig;
+    final s = ref.read(gameProvider).s;
+    for (final e in events) {
+      switch (e.type) {
+        case SimEventType.chipBuilt:
+          showToast(context, 'Chip ${s.chips[e.chip!].node.label} siap! Buka lewat Board.', accent: c.clock);
+        case SimEventType.jobDone:
+          showToast(context, 'Job ${e.job!.name} selesai · ${perkLabel(e.job!)}', accent: c.money);
+        case SimEventType.researchDone:
+          break;
+      }
+    }
+  }
+
   void _onTap(NavTab tab) {
     if (!tab.implemented) {
       showSoon(context, tab.label);
       return;
     }
-    setState(() => _tab = tab);
+    ref.read(navProvider.notifier).state = tab;
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(gameProvider.select((v) => v.welcome), (_, r) => _maybeWelcome(r));
+    ref.listen(gameProvider.select((v) => v.snap.events), (_, events) => _announce(events));
     final c = context.rig;
-    final Widget body = switch (_tab) {
+    final tab = ref.watch(navProvider);
+    final Widget body = switch (tab) {
       NavTab.rig => const RigScreen(),
       NavTab.shop => const ShopScreen(),
+      NavTab.missions => const JobsScreen(),
+      // Global shows the Board until Stress Test arrives (M13).
+      NavTab.global => const BoardScreen(),
       _ => Center(
           child: Text(
-            _tab.label.toUpperCase(),
+            tab.label.toUpperCase(),
             style: Tokens.mono(size: 12, color: c.textMuted, letterSpacing: 2),
           ),
         ),
@@ -86,7 +113,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
     return Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(bottom: false, child: body),
-      bottomNavigationBar: BottomNav(current: _tab, onTap: _onTap),
+      bottomNavigationBar: BottomNav(current: tab, onTap: _onTap),
     );
   }
 }

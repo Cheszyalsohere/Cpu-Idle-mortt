@@ -32,7 +32,9 @@ abstract final class ClusterPainter {
       _buffer(canvas, l.bufferSlot(i, n), f, p);
     }
 
-    if (f.nextClusterPrice != null) {
+    if (f.hasNpuColumn) {
+      _npu(canvas, l.clusterSlot(n, n), f, p);
+    } else if (f.nextClusterPrice != null) {
       final r = l.clusterSlot(n, n);
       p.panel(canvas, r, p.c.cluster, dashed: true, tint: 0.03);
       canvas.save();
@@ -117,5 +119,31 @@ abstract final class ClusterPainter {
     if (full) {
       p.label(canvas, 'PENUH', Offset(r.center.dx, row.bottom + 2 * s), p.c.danger, size: 7.5, align: 0.5);
     }
+  }
+
+  /// NPU column (6.10): dashed with its price until bought, then a busy gauge.
+  static void _npu(Canvas canvas, Rect r, RigFrame f, RigPaint p) {
+    final s = p.s;
+    final color = p.c.bottleneck;
+    final owned = f.npuLv > 0;
+    p.panel(canvas, r, color, dashed: !owned, tint: owned ? 0.06 : 0.03);
+    if (owned) {
+      final inner = r.deflate(3 * s);
+      final h = inner.height * f.npuBusy.clamp(0.0, 1.0);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(inner.left, inner.bottom - h, inner.right, inner.bottom),
+            Radius.circular(2 * s)),
+        p.fill(color.withValues(alpha: 0.28)),
+      );
+    }
+    final text = owned
+        ? 'NPU  ${(f.npuBusy * 100).round()}% BUSY'
+        : 'NPU  ${f.npuPrice == null ? '' : Fmt.money(f.npuPrice!)}';
+    canvas.save();
+    canvas.translate(r.center.dx, r.center.dy);
+    canvas.rotate(-math.pi / 2);
+    p.text(canvas, text, Offset.zero, p.style(9, owned ? color : p.c.textDim, weight: FontWeight.w700),
+        align: 0.5, vAlign: 0.5);
+    canvas.restore();
   }
 }

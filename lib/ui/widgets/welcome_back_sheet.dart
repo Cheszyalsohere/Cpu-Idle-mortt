@@ -26,9 +26,14 @@ class _WelcomeBack extends ConsumerWidget {
     final c = context.rig;
     final sc = context.sc;
     final pending = ref.watch(gameProvider.select((v) => v.s.pendingOffline));
+    // Gaps that happen while the sheet is open are merged into the controller's result.
+    final r = ref.watch(gameProvider.select((v) => v.welcome)) ?? this.r;
     final research = r.events.where((e) => e.type == SimEventType.researchDone).length;
     final built = r.events.where((e) => e.type == SimEventType.chipBuilt).length;
-    final away = r.capSeconds <= 0 ? 0.0 : (r.simulatedSeconds / r.capSeconds).clamp(0.0, 1.0);
+    // Money still unclaimed from an earlier session counts its own time away too.
+    final awaySec = ref.watch(gameProvider.select((v) => v.s.pendingOfflineSeconds));
+    final gone = awaySec > r.simulatedSeconds ? awaySec : r.simulatedSeconds;
+    final away = r.capSeconds <= 0 ? 0.0 : (gone / r.capSeconds).clamp(0.0, 1.0);
 
     void claim(double m) {
       final got = ref.read(gameProvider.notifier).claimOffline(multiplier: m);
@@ -82,7 +87,7 @@ class _WelcomeBack extends ConsumerWidget {
             Icons.schedule,
             c.cyan,
             'WAKTU PERGI',
-            Text('${Fmt.duration(r.simulatedSeconds)} / ${Fmt.duration(r.capSeconds)}',
+            Text('${Fmt.duration(gone)} / ${Fmt.duration(r.capSeconds)}',
                 style: Tokens.mono(size: 12 * sc, color: c.text)),
           ),
           ClipRRect(

@@ -98,7 +98,7 @@ class RigGame extends FlameGame {
     for (var i = 0; i < n; i++) {
       if (l.clusterSlot(i, n).contains(pt) || l.bufferSlot(i, n).contains(pt)) return ClusterTap(i);
     }
-    if (n < 4 && l.clusterSlot(n, n).contains(pt)) return const KamusTap('cluster');
+    if (l.clusterSlot(n, n).contains(pt)) return KamusTap(n >= 4 ? 'npu' : 'cluster');
     final targets = <(Rect, String)>[
       (l.clock, 'clock'),
       (l.hbm, 'hbm'),

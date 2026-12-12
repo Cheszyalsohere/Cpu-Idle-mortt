@@ -2,7 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:silicon_rise/core/balance.dart';
+import 'package:silicon_rise/core/economy/actions.dart';
+import 'package:silicon_rise/core/economy/build_status.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
+import 'package:silicon_rise/core/sim/simulator.dart';
 import 'package:silicon_rise/data/save_repository.dart';
 import 'package:silicon_rise/state/game_controller.dart';
 
@@ -88,6 +92,25 @@ void main() {
     expect(view().s.pendingOffline, greaterThanOrEqualTo(1234));
   });
 
+  test('time away of unclaimed money survives a restart', () async {
+    final s = midGame7nm();
+    await saveAt(s, t0);
+    now = t0 + 10 * 60 * 1000;
+    view();
+    await ctl().load();
+    expect(view().s.pendingOfflineSeconds, closeTo(600, 1));
+    // App killed before claiming, reopened 3 s later.
+    final c2 = ProviderContainer(overrides: [
+      gameProvider.overrideWith(() => GameController(repo: repo, autoStart: false, clock: () => now + 3000)),
+    ]);
+    addTearDown(c2.dispose);
+    c2.read(gameProvider);
+    await c2.read(gameProvider.notifier).load();
+    expect(c2.read(gameProvider).s.pendingOfflineSeconds, closeTo(603, 1));
+    c2.read(gameProvider.notifier).claimOffline();
+    expect(c2.read(gameProvider).s.pendingOfflineSeconds, 0);
+  });
+
   test('online ticks use real elapsed time; a long gap becomes offline catch-up', () async {
     view();
     final s = ctl().raw;
@@ -110,6 +133,25 @@ void main() {
     expect(view().welcome!.simulatedSeconds, closeTo(600, 1));
   });
 
+  test('short gaps go straight to cash; gaps while the sheet is open merge', () async {
+    view();
+    final s = ctl().raw;
+    final cash0 = s.cash;
+    now += 20 * 1000; // 20 s: below the Welcome back threshold
+    ctl().tick();
+    expect(view().welcome, isNull);
+    expect(s.pendingOffline, 0);
+    expect(s.cash, greaterThan(cash0));
+
+    now += 10 * 60 * 1000;
+    ctl().tick();
+    final first = view().welcome!;
+    now += 30 * 1000; // another gap while the sheet is open
+    ctl().tick();
+    expect(view().welcome!.simulatedSeconds, closeTo(first.simulatedSeconds + 30, 1));
+    expect(view().welcome!.earned, closeTo(s.pendingOffline, 1e-6));
+  });
+
   test('pause saves; resume catches up', () async {
     view();
     await ctl().pause();
@@ -118,5 +160,44 @@ void main() {
     ctl().resume();
     expect(view().welcome, isNotNull);
     expect(view().welcome!.simulatedSeconds, closeTo(7200, 1));
+  });
+
+  test('build 5nm: needs jobs + income + cash, timer runs, then both chips earn', () async {
+    view();
+    final s = ctl().raw;
+    expect(ctl().startBuild(), isFalse, reason: 'jobs not done yet');
+
+    // A 7nm rig with all jobs done and enough income for the 5nm target.
+    final rich = midGame7nm()
+      ..chips[0].contractIndex = Balance.jobsPerChip
+      ..cash = 1e6;
+    s.chips[0] = rich.chips[0];
+    s.cash = rich.cash;
+    ctl().tick();
+    final st = BuildStatus.of(s, view().snap.incomePerMin)!;
+    expect(st.node, NodeType.n5);
+    expect(st.jobsOk, isTrue);
+    expect(st.incomeOk, isFalse, reason: 'this rig earns less than \$2K/min');
+    expect(ctl().startBuild(), isFalse);
+
+    // Same check the controller runs, with the income target met.
+    expect(Actions.startBuild(s, 1e9), isTrue);
+    expect(s.cash, closeTo(1e6 - 9000, 1e3));
+    expect(BuildStatus.socket(s, 1), SocketState.building);
+    ctl().setActiveChip(1);
+    expect(s.activeChip, 0, reason: 'cannot open a chip that is still building');
+
+    // App closed through the build: the chip is built offline and starts earning.
+    await ctl().pause();
+    now += 30 * 60 * 1000;
+    ctl().resume();
+    expect(s.chips[1].unlocked, isTrue);
+    expect(view().welcome!.events.any((e) => e.type == SimEventType.chipBuilt), isTrue);
+    ctl().setActiveChip(1);
+    expect(s.activeChip, 1);
+    now += 100;
+    ctl().tick();
+    expect(view().snap.chips.length, 2);
+    expect(view().snap.chips.every((c) => c.incomePerSec > 0), isTrue);
   });
 }
