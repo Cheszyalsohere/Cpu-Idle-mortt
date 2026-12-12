@@ -31,6 +31,7 @@ class RigFrame {
     required this.coolingLabel,
     required this.tokPerReq,
     required this.demand,
+    this.uplinkCap = 0,
     required this.admitted,
     required this.rejected,
     required this.queueFill,
@@ -60,6 +61,9 @@ class RigFrame {
   final String coolingLabel;
   final int tokPerReq;
   final double demand;
+
+  /// Requests/s the uplink gate lets in.
+  final double uplinkCap;
   final double admitted;
   final double rejected;
   final double queueFill;
@@ -150,6 +154,7 @@ class RigFrame {
       coolingLabel: coolingLabelFor(v.s.research),
       tokPerReq: cap.tokPerReq,
       demand: cap.demand,
+      uplinkCap: cap.uplinkCap,
       admitted: a.admitted,
       rejected: a.rejected,
       queueFill: a.queueFill,

@@ -118,6 +118,7 @@ class RigGame extends FlameGame {
       (l.psu, 'psu'),
       (l.tokenizer, 'tokenizer'),
       (l.queueZone, 'queue'),
+      (Rect.fromCenter(center: l.users.center, width: 80 * l.s, height: l.users.height), 'uplink'),
       (l.users, 'users'),
       (l.heatLabel, 'radiator'),
       (l.radiator, 'radiator'),

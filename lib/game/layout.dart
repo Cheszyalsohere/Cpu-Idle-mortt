@@ -66,7 +66,7 @@ class RigLayout {
     final cx = clock.right + gap;
     final cr = rx - gap;
     final center = Rect.fromLTRB(cx, top, cr, bottom);
-    final usersH = 26 * s;
+    final usersH = 42 * s;
     final users = Rect.fromLTRB(cx, bottom - usersH, cr, bottom);
     final queueH = math.max(70 * s, inner * 0.24);
     final queueZone = Rect.fromLTRB(cx, users.top - 4 * s - queueH, cr, users.top - 4 * s);

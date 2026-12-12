@@ -26,11 +26,12 @@ abstract final class PipelinePainter {
     if (f.servedTok > 0) {
       final k = (t / 1.8) % 1.0;
       final x = r.left - 30 * s + (r.width + 60 * s) * k;
-      _shine.shader = Gradient.linear(Offset(x - 30 * s, 0), Offset(x + 30 * s, 0), [
-        c.withValues(alpha: 0),
-        c.withValues(alpha: p.c.isDark ? 0.22 : 0.16),
-        c.withValues(alpha: 0),
-      ], const [0, 0.5, 1]);
+      _shine.shader = Gradient.linear(
+        Offset(x - 30 * s, 0),
+        Offset(x + 30 * s, 0),
+        [c.withValues(alpha: 0), c.withValues(alpha: p.c.isDark ? 0.22 : 0.16), c.withValues(alpha: 0)],
+        const [0, 0.5, 1],
+      );
       canvas.save();
       canvas.clipRRect(RRect.fromRectAndRadius(r.deflate(1.5 * s), Radius.circular(5 * s)));
       canvas.drawRect(r, _shine);
@@ -141,40 +142,96 @@ abstract final class PipelinePainter {
     );
   }
 
+  /// Bottom row: users (devices) on the left, the UPLINK gate in the middle where
+  /// requests enter the rig, demand on the right.
   static void _users(Canvas canvas, Rect r, RigFrame f, RigPaint p, double t) {
     final s = p.s;
     final c = p.c.users;
     p.panel(canvas, r, c, radius: 6, tint: 0.12);
-    // Icons pulse gently, like devices sending requests.
-    final pulse = 0.65 + 0.35 * (0.5 + 0.5 * math.sin(t * 2 * math.pi / 1.4));
 
-    // Phone · laptop · phone icons.
-    final y = r.center.dy;
-    var x = r.left + 8 * s;
-    final ic = p.stroke(p.c.usersLight.withValues(alpha: pulse), 1.3);
-    void phone() {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(x, y - 6 * s, 7 * s, 12 * s), Radius.circular(1.5 * s)),
-        ic,
+    // --- gate (centered, where the request particles go up) ---
+    final gw = 76 * s;
+    final gate = Rect.fromLTRB(r.center.dx - gw / 2, r.top + 3 * s, r.center.dx + gw / 2, r.bottom - 3 * s);
+    final load = f.uplinkCap <= 0 ? 0.0 : (f.admitted / f.uplinkCap).clamp(0.0, 1.0);
+    final blocking = f.demand > f.uplinkCap + 0.01;
+    final gc = blocking ? p.c.danger : p.c.cyan;
+    final pillarW = 7 * s;
+    final beamH = 11 * s;
+    final opening = Rect.fromLTRB(gate.left + pillarW, gate.top + beamH, gate.right - pillarW, gate.bottom);
+
+    // Opening: dark with vertical bars and a scan line rising as requests pass.
+    canvas.drawRect(opening, p.fill(Color.alphaBlend(gc.withValues(alpha: 0.08), p.c.rigPanelBg)));
+    for (var k = 1; k < 6; k++) {
+      final x = opening.left + opening.width * k / 6;
+      canvas.drawLine(Offset(x, opening.top), Offset(x, opening.bottom), p.stroke(gc.withValues(alpha: 0.28), 1));
+    }
+    if (f.admitted > 0) {
+      final y = opening.bottom - opening.height * ((t / 0.9) % 1.0);
+      canvas.drawLine(Offset(opening.left, y), Offset(opening.right, y), p.stroke(gc.withValues(alpha: 0.7), 1.4));
+    }
+
+    // Pillars.
+    for (final x in [gate.left, gate.right - pillarW]) {
+      final pr = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, gate.top + 3 * s, pillarW, gate.height - 3 * s),
+        Radius.circular(2 * s),
       );
+      canvas.drawRRect(pr, p.fill(Color.alphaBlend(gc.withValues(alpha: 0.25), p.c.rigPanelBg)));
+      canvas.drawRRect(pr, p.stroke(gc, 1.2));
+    }
+
+    // Beam with a strip of load LEDs and the UPLINK label.
+    final beam = RRect.fromRectAndRadius(
+      Rect.fromLTWH(gate.left - 2 * s, gate.top, gw + 4 * s, beamH),
+      Radius.circular(3 * s),
+    );
+    canvas.drawRRect(beam, p.fill(Color.alphaBlend(gc.withValues(alpha: 0.18), p.c.rigPanelBg)));
+    canvas.drawRRect(beam, p.stroke(gc, 1.4));
+    p.label(canvas, 'UPLINK', Offset(gate.left + 3 * s, gate.top + 2 * s), gc, size: 6.5);
+    const leds = 5;
+    final lit = (load * leds).ceil();
+    for (var k = 0; k < leds; k++) {
+      final o = Offset(gate.right - 6 * s - k * 5 * s, gate.top + beamH / 2);
+      final on = leds - 1 - k < lit;
+      final blink = on && blocking ? 0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 8)) : 1.0;
+      canvas.drawCircle(o, 1.6 * s, p.fill(on ? gc.withValues(alpha: blink) : p.c.rigBorder));
+    }
+    // Capacity under the beam, inside the opening.
+    p.text(
+      canvas,
+      '${Fmt.compact(f.uplinkCap)}/s',
+      Offset(opening.center.dx, opening.bottom - 2 * s),
+      p.style(8.5, p.c.text),
+      align: 0.5,
+      vAlign: 1,
+    );
+
+    // --- users (left): label + devices that pulse ---
+    final pulse = 0.65 + 0.35 * (0.5 + 0.5 * math.sin(t * 2 * math.pi / 1.4));
+    p.label(canvas, 'USERS', Offset(r.left + 7 * s, r.top + 4 * s), p.c.usersLight);
+    final y = r.bottom - 11 * s;
+    var x = r.left + 7 * s;
+    final ic = p.stroke(p.c.usersLight.withValues(alpha: pulse), 1.3);
+    final screen = p.fill(p.c.usersLight.withValues(alpha: 0.18 * pulse));
+    void phone() {
+      final pr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y - 6 * s, 7 * s, 12 * s), Radius.circular(1.5 * s));
+      canvas
+        ..drawRRect(pr, screen)
+        ..drawRRect(pr, ic);
       x += 11 * s;
     }
 
     phone();
+    final lap = Rect.fromLTWH(x, y - 5 * s, 13 * s, 8 * s);
     canvas
-      ..drawRect(Rect.fromLTWH(x, y - 5 * s, 13 * s, 8 * s), ic)
+      ..drawRect(lap, screen)
+      ..drawRect(lap, ic)
       ..drawLine(Offset(x - 2 * s, y + 5 * s), Offset(x + 15 * s, y + 5 * s), ic);
     x += 19 * s;
     phone();
 
-    p.label(canvas, 'USERS', Offset(x + 2 * s, y - 5 * s), p.c.usersLight);
-    p.text(
-      canvas,
-      '${Fmt.compact(f.demand)} req/s',
-      Offset(r.right - 8 * s, y),
-      p.style(10.5, p.c.text),
-      align: 1,
-      vAlign: 0.5,
-    );
+    // --- demand (right) ---
+    p.text(canvas, Fmt.compact(f.demand), Offset(r.right - 7 * s, r.top + 4 * s), p.style(11, p.c.text), align: 1);
+    p.label(canvas, 'req/s', Offset(r.right - 7 * s, r.bottom - 13 * s), p.c.textMuted, align: 1);
   }
 }
