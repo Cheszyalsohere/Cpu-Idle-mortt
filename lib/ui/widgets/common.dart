@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
 
@@ -73,7 +74,11 @@ class _BuyButtonState extends State<BuyButton> {
   void _start() {
     _repeat?.cancel();
     _repeat = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      if (!widget.onTap()) _stop();
+      if (widget.onTap()) {
+        HapticFeedback.selectionClick();
+      } else {
+        _stop();
+      }
     });
   }
 
@@ -98,7 +103,11 @@ class _BuyButtonState extends State<BuyButton> {
       enabled: on,
       label: widget.label,
       child: GestureDetector(
-        onTap: on ? () => widget.onTap() : null,
+        onTap: on
+            ? () {
+                if (widget.onTap()) HapticFeedback.lightImpact();
+              }
+            : null,
         onLongPressStart: on ? (_) => _start() : null,
         onLongPressEnd: (_) => _stop(),
         onLongPressCancel: _stop,

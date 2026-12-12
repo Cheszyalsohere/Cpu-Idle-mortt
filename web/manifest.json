@@ -1,11 +1,11 @@
 {
-    "name": "silicon_rise",
-    "short_name": "silicon_rise",
+    "name": "Silicon Rise",
+    "short_name": "Silicon Rise",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#05060A",
+    "theme_color": "#05060A",
+    "description": "Idle compute tycoon.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

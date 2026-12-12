@@ -9,6 +9,7 @@ import '../../state/game_controller.dart';
 import '../nav.dart';
 import '../theme/tokens.dart';
 import '../widgets/bottom_nav.dart';
+import '../widgets/celebration.dart';
 import '../widgets/common.dart';
 import '../widgets/contract_bar.dart';
 import '../widgets/welcome_back_sheet.dart';
@@ -76,9 +77,23 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
     for (final e in events) {
       switch (e.type) {
         case SimEventType.chipBuilt:
-          showToast(context, 'Chip ${s.chips[e.chip!].node.label} siap! Buka lewat Board.', accent: c.clock);
+          showCelebration(
+            context,
+            title: 'CHIP ${s.chips[e.chip!].node.label} AKTIF',
+            subtitle: 'Socket baru nyala. Buka lewat Board.',
+            color: c.clock,
+            icon: Icons.memory,
+            big: true,
+          );
         case SimEventType.jobDone:
-          showToast(context, 'Job ${e.job!.name} selesai · ${perkLabel(e.job!)}', accent: c.money);
+          final done = s.chips[e.chip!].contractIndex;
+          showCelebration(
+            context,
+            title: done >= Balance.jobsPerChip ? 'SEMUA JOB BERES' : 'JOB SELESAI',
+            subtitle: '${e.job!.name} · ${perkLabel(e.job!)}',
+            color: c.money,
+            big: done >= Balance.jobsPerChip,
+          );
         case SimEventType.researchDone:
           showToast(context, 'Riset ${ResearchText.name(e.research!)} naik ke LV ${s.research.level(e.research!)}',
               accent: c.hbm);
