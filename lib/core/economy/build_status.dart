@@ -4,6 +4,7 @@ import '../balance.dart';
 import '../models/game_state.dart';
 import '../sim/perks.dart';
 import 'actions.dart';
+import 'prestige.dart';
 
 enum SocketState { built, building, next, locked }
 
@@ -64,7 +65,7 @@ class BuildStatus {
       incomePerMin: incomePerMin,
       targetPerMin: spec.unlockIncomePerMin,
       price: spec.socketPrice,
-      buildSeconds: spec.buildSeconds * JobPerks.of(s).buildTimeMult,
+      buildSeconds: spec.buildSeconds * JobPerks.of(s).buildTimeMult * Prestige.buildTimeMult(s),
       cash: s.cash,
       remainingSeconds: b?.remainingSeconds,
     );

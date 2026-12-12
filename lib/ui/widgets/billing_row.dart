@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/economy/format.dart';
+import '../../core/economy/prestige.dart';
 import '../../core/models/game_state.dart';
 import '../../core/sim/simulator.dart';
 import '../../state/game_controller.dart';
@@ -21,6 +22,7 @@ class BillingRow extends ConsumerWidget {
     final billing = Simulator.billingPerTok(v.s, v.s.activeChip);
     final out = v.active?.servedTok ?? 0;
     final boosts = BoostType.values.where(v.s.boostActive).length;
+    final s = v.s;
 
     final boost = GestureDetector(
       onTap: () => showBoostModal(context, ref),
@@ -108,6 +110,29 @@ class BillingRow extends ConsumerWidget {
             Flexible(flex: 3, child: pill),
             SizedBox(width: 8 * sc),
             Expanded(flex: 2, child: output),
+            if (Prestige.autoUnlocked(s)) ...[
+              SizedBox(width: 6 * sc),
+              GestureDetector(
+                onTap: () => ref.read(gameProvider.notifier).setAutoUpgrade(!s.prestige.autoUpgrade),
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 6 * sc, vertical: 3 * sc),
+                  decoration: BoxDecoration(
+                    color: s.prestige.autoUpgrade ? c.moneyBg : c.cardBg,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: s.prestige.autoUpgrade ? c.money : c.cardBorder, width: 1.2),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.auto_mode, size: 12 * sc, color: s.prestige.autoUpgrade ? c.money : c.textMuted),
+                    SizedBox(width: 2 * sc),
+                    Text('AUTO',
+                        style: Tokens.mono(
+                            size: 9.5 * sc,
+                            color: s.prestige.autoUpgrade ? c.money : c.textMuted,
+                            weight: FontWeight.w800)),
+                  ]),
+                ),
+              ),
+            ],
           ],
         ),
       ),

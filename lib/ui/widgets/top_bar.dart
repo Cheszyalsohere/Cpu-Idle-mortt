@@ -43,7 +43,20 @@ class TopBar extends ConsumerWidget {
                     color: c.cardBg,
                     border: Border.all(color: c.cyan, width: 1.5),
                   ),
-                  child: Icon(Icons.person_outline, size: 20 * sc, color: c.cyan),
+                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                    Icon(Icons.person_outline, size: 20 * sc, color: c.cyan),
+                    if (v.s.prestige.modelVersion > 1)
+                      Positioned(
+                        right: -6 * sc,
+                        bottom: -5 * sc,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 3 * sc, vertical: 0.5 * sc),
+                          decoration: BoxDecoration(color: c.hbm, borderRadius: BorderRadius.circular(999)),
+                          child: Text('v${v.s.prestige.modelVersion}',
+                              style: Tokens.mono(size: 8 * sc, color: c.bg, weight: FontWeight.w800)),
+                        ),
+                      ),
+                  ]),
                 ),
               ),
             ),

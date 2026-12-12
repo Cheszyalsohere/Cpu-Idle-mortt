@@ -2,7 +2,9 @@
 // for tuning balance.dart.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:silicon_rise/core/economy/prestige.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
+import 'package:silicon_rise/core/models/prestige.dart';
 import 'package:silicon_rise/core/sim/bot.dart';
 
 double _at(GreedyBot bot, String label) =>
@@ -40,5 +42,39 @@ void main() {
     _log('casual', bot);
 
     expect(_at(bot, '2NM ready'), inInclusiveRange(48, 96));
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('model release: run 2 reaches 5nm in < 1 h and 3nm in < 1 day', () {
+    final s = GameState.newGame();
+    final run1 = GreedyBot(s);
+    run1.run(untilSeconds: 6 * 86400, stopWhen: Prestige.canRelease);
+    expect(Prestige.canRelease(s), isTrue, reason: 'run 1 never reached the release');
+    final gain = Prestige.release(s);
+    // Spend P: auto-upgrade and head start first, then the rest by priority while affordable.
+    const order = [
+      PrestigeId.seedFunding,
+      PrestigeId.modelScale,
+      PrestigeId.jobBoost,
+      PrestigeId.fastFab,
+      PrestigeId.headStart,
+      PrestigeId.autoTuner,
+      PrestigeId.longContext,
+    ];
+    var bought = true;
+    while (bought) {
+      bought = false;
+      for (final id in order) {
+        if (Prestige.buy(s, id)) bought = true;
+      }
+    }
+    // ignore: avoid_print
+    print('--- release v1 at ${(run1.t / 3600).toStringAsFixed(1)} h, +${gain.toStringAsFixed(0)} P, '
+        'levels ${s.prestige.levels}');
+
+    final run2 = GreedyBot(s);
+    run2.run(untilSeconds: 2 * 86400, stopAtChip: 2);
+    _log('run 2', run2);
+    expect(_at(run2, 'build 5NM'), lessThan(1));
+    expect(_at(run2, '3NM ready'), lessThan(24));
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

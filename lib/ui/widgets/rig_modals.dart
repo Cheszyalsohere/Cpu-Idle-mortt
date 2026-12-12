@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/balance.dart';
 import '../../core/economy/cards.dart';
 import '../../core/economy/format.dart';
+import '../../core/economy/prestige.dart';
 import '../../core/models/collection.dart';
 import '../../core/models/game_state.dart';
 import '../../core/sim/bench.dart';
@@ -212,6 +213,7 @@ class _BenchModal extends ConsumerWidget {
             sub: best > 0 ? '${s.chips[s.bestMinuteChip.clamp(0, s.chips.length - 1)].node.label}$when' : 'belum ada',
           ),
           line('LAB PRICING', '×${lab.toStringAsFixed(2)}'),
+        line('MODEL v${s.prestige.modelVersion}', '×${Prestige.incomeMult(s).toStringAsFixed(2)}', sub: 'Model Scale'),
           line(
             'MODEL CARDS',
             '×${Cards.modelCardMult(s).toStringAsFixed(2)}',

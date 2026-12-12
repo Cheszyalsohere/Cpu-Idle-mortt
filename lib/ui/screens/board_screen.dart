@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/balance.dart';
 import '../../core/economy/build_status.dart';
 import '../../core/economy/format.dart';
+import '../../core/economy/prestige.dart';
 import '../../core/models/chip_state.dart';
 import '../../state/game_controller.dart';
 import '../nav.dart';
@@ -11,6 +12,7 @@ import '../theme/tokens.dart';
 import '../widgets/bottom_nav.dart';
 import '../widgets/build_panel.dart';
 import '../widgets/common.dart';
+import '../widgets/release_card.dart';
 import '../widgets/screen_header.dart';
 
 /// Board (CLAUDE.md 8.2): 4 sockets 2×2 on a bus, one total income, next-chip panel.
@@ -92,12 +94,16 @@ class BoardScreen extends ConsumerWidget {
                 ]),
               ),
             ),
+          if (Prestige.reached3nm(v.s)) ...[
+            SizedBox(height: 12 * sc),
+            const ReleaseCard(),
+          ],
           SizedBox(height: 12 * sc),
           Container(
             padding: EdgeInsets.fromLTRB(10 * sc, 8 * sc, 8 * sc, 8 * sc),
             decoration: BoxDecoration(border: Border(left: BorderSide(color: c.cyan, width: 3))),
             child: Text(
-              'Semua chip tetap jalan waktu app ditutup (maks ${Fmt.duration(v.s.research.offlineCapSeconds)}). '
+              'Semua chip tetap jalan waktu app ditutup (maks ${Fmt.duration(Prestige.offlineCapSeconds(v.s))}). '
               'Build juga tetap jalan.',
               style: Tokens.ui(size: 12 * sc, color: c.textDim),
             ),

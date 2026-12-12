@@ -256,6 +256,39 @@ abstract final class Balance {
     PackKind.rare: [0.0, 0.65, 0.28, 0.07],
   };
   static const headhuntCandidates = 3;
+
+  // --- 6.16 model release (prestige) ---
+  /// releaseMin(v) = releaseMinBase × releaseMinGrowth^(v-1).
+  static const releaseMinBase = 1e9;
+  static const releaseMinGrowth = 4.0;
+
+  /// P = floor(sqrt(runEarned / pDivisor)).
+  static const pDivisor = 1e7;
+  static const modelScalePerLevel = 0.10;
+  static const seedFundingBase = 1000.0;
+  static const fastFabPerLevel = 0.05;
+  static const longContextSeconds = 3600.0;
+  static const jobBoostPerLevel = 0.10;
+  static const headStartClusters = 2;
+  static const autoTunerEverySeconds = 5.0;
+
+  static const prestige = {
+    'modelScale': PrestigeSpec(1, 1.35, null),
+    'seedFunding': PrestigeSpec(2, 2.0, 6),
+    'fastFab': PrestigeSpec(3, 1.6, 10),
+    'longContext': PrestigeSpec(2, 1.5, 8),
+    'jobBoost': PrestigeSpec(2, 1.4, null),
+    'headStart': PrestigeSpec(15, 1, 1),
+    'autoTuner': PrestigeSpec(25, 1, 1),
+  };
+}
+
+/// One permanent upgrade bought with Parameters (6.16): cost = cost0 × growth^lv.
+class PrestigeSpec {
+  const PrestigeSpec(this.cost0, this.growth, this.maxLevel);
+  final double cost0;
+  final double growth;
+  final int? maxLevel;
 }
 
 /// Pack kinds in the free shop (mirrors PackType in models/collection.dart).

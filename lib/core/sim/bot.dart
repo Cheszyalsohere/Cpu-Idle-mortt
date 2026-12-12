@@ -202,6 +202,7 @@ class GreedyBot {
   void run({
     required double untilSeconds,
     int? stopAtChip,
+    bool Function(GameState s)? stopWhen,
     bool Function(double t)? active,
     double decideEvery = 5,
     double dt = 1,
@@ -215,6 +216,7 @@ class GreedyBot {
         _decide();
         nextDecision = t + decideEvery;
       }
+      if (stopWhen != null && stopWhen(s)) return;
       final step = isActive ? dt : 60.0;
       Simulator.step(s, step);
       t += step;

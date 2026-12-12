@@ -9,6 +9,7 @@ import '../models/research.dart';
 import '../models/upgrade.dart';
 import '../sim/perks.dart';
 import 'costs.dart';
+import 'prestige.dart';
 
 abstract final class Actions {
   static bool buyUpgrade(GameState s, int chip, UpgradeId id) {
@@ -104,7 +105,7 @@ abstract final class Actions {
     final next = nextChip(s)!;
     final spec = s.chips[next].spec;
     s.cash -= spec.socketPrice;
-    s.building = BuildState(next, spec.buildSeconds * JobPerks.of(s).buildTimeMult);
+    s.building = BuildState(next, spec.buildSeconds * JobPerks.of(s).buildTimeMult * Prestige.buildTimeMult(s));
     return true;
   }
 

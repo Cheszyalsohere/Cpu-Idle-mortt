@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flame/game.dart';
 import 'dart:convert';
 
+import 'package:silicon_rise/core/models/prestige.dart';
+import 'package:silicon_rise/core/economy/prestige.dart';
 import 'package:silicon_rise/app.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
 import 'package:silicon_rise/game/rig_game.dart';
@@ -163,6 +165,49 @@ void main() {
     expect(find.text('MENIT TERBAIK'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('release model: Board card, hold 2 s, then Lab MODEL tab', (tester) async {
+    final container = await boot(tester);
+    final g = container.read(gameProvider.notifier).raw;
+    g.chips[1].unlocked = true;
+    g.chips[2].unlocked = true;
+    g.prestige.runEarned = 1e9;
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Global'));
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('RILIS MODEL v2'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('+10 P'), findsWidgets);
+    expect(Prestige.canRelease(g), isTrue);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -200));
+    await tester.pump();
+    await tester.tap(find.text('RILIS MODEL v2').hitTestable());
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('DI-RESET'), findsOneWidget);
+
+    // A short press does nothing; holding for 2 s releases.
+    final hold = find.text('TAHAN 2 DETIK BUAT RILIS');
+    var gesture = await tester.startGesture(tester.getCenter(hold));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 500));
+    await gesture.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(g.prestige.modelVersion, 1);
+    gesture = await tester.startGesture(tester.getCenter(hold));
+    await tester.pump(const Duration(milliseconds: 150)); // tap-down fires
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(g.prestige.modelVersion, 2);
+    expect(g.prestige.parameters, 10);
+    expect(g.chips[1].unlocked, isFalse);
+    expect(find.text('LAB MODEL'), findsOneWidget);
+    expect(find.text('MODEL SCALE'), findsOneWidget);
+    await tester.tap(find.text('1 P').first);
+    await tester.pump();
+    expect(Prestige.level(g, PrestigeId.modelScale), 1);
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('cluster card is visible on the rig without scrolling', (tester) async {

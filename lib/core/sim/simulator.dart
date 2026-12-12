@@ -8,9 +8,11 @@ import 'dart:math' as math;
 
 import '../balance.dart';
 import '../models/chip_state.dart';
+import '../models/cluster_state.dart';
 import '../models/contract.dart';
 import '../models/game_state.dart';
 import '../economy/cards.dart';
+import '../economy/prestige.dart';
 import '../models/research.dart';
 import 'perks.dart';
 import 'pipeline.dart';
@@ -105,13 +107,15 @@ abstract final class Simulator {
         (1 + r.effect(ResearchId.tokenPricing)) *
         (1 + r.effect(ResearchId.promptCache)) *
         p.payMult(chip) *
-        Cards.payMult(s);
+        Cards.payMult(s) *
+        Prestige.incomeMult(s);
   }
 
   static double jobSpeedMult(GameState s, [JobPerks? perks]) {
     final p = perks ?? JobPerks.of(s);
     return p.jobSpeedMult *
         (1 + s.research.effect(ResearchId.jobPipeline)) *
+        Prestige.jobSpeedMult(s) *
         (s.boostActive(BoostType.jobs) ? Balance.jobsBoostMult : 1);
   }
 
@@ -156,7 +160,7 @@ abstract final class Simulator {
     final boost = s.boostActive(BoostType.income) ? Balance.incomeBoostMult : 1.0;
     final income = servedTok * billingPerTok(s, i, perks) * boost;
     s.cash += income * dt;
-    s.lifetimeEarned += income * dt;
+    s.earn(income * dt);
 
     // Jobs (6.9).
     _advanceJobs(s, i, c, servedReq * jobSpeedMult(s, perks) * dt, income, events);
@@ -202,7 +206,7 @@ abstract final class Simulator {
       final job = step.options[step.isChoice ? c.jobChoices[idx]! : 0];
       final gems = job.perk == PerkType.gems ? job.value.round() : 0;
       s.cash += incomePerSec * Balance.jobCompletionBonusSeconds;
-      s.lifetimeEarned += incomePerSec * Balance.jobCompletionBonusSeconds;
+      s.earn(incomePerSec * Balance.jobCompletionBonusSeconds);
       s.gems += gems;
       c.contractIndex++;
       c.contractProgress = 0;
@@ -229,7 +233,10 @@ abstract final class Simulator {
     if (b != null) {
       b.remainingSeconds -= dt;
       if (b.remainingSeconds <= 0) {
-        s.chips[b.chip].unlocked = true;
+        final built = s.chips[b.chip]..unlocked = true;
+        while (built.clusters.length < Prestige.startClusters(s)) {
+          built.clusters.add(ClusterState()); // headStart (6.16)
+        }
         Cards.autoAssign(s); // AUTO crew moves to the new chip
         s.building = null;
         events.add(SimEvent(SimEventType.chipBuilt, chip: b.chip));

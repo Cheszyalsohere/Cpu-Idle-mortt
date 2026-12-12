@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import '../balance.dart';
+import '../economy/prestige.dart';
 import '../models/game_state.dart';
 import 'perks.dart';
 import 'pipeline.dart';
@@ -101,7 +102,7 @@ abstract final class Offline {
     s.lastSeenMs = nowMs;
     if (elapsed <= 0) return OfflineResult.none; // clock moved back: ignore
 
-    final cap = s.research.offlineCapSeconds;
+    final cap = Prestige.offlineCapSeconds(s);
     final total = math.min(elapsed, cap);
     final cashBefore = s.cash;
 
@@ -124,7 +125,7 @@ abstract final class Offline {
     final earnedRaw = math.max(0.0, s.cash - cashBefore);
     final earned = earnedRaw * JobPerks.of(s).offlineMult;
     s.cash -= earnedRaw;
-    s.lifetimeEarned += earned - earnedRaw;
+    s.earn(earned - earnedRaw);
     s.pendingOffline += earned;
     s.pendingOfflineSeconds += total;
     s.pendingOfflineTokens += tokens;
@@ -156,7 +157,7 @@ abstract final class Offline {
   static double claim(GameState s, {double multiplier = 1}) {
     final amount = s.pendingOffline * multiplier;
     s.cash += amount;
-    s.lifetimeEarned += s.pendingOffline * (multiplier - 1);
+    s.earn(s.pendingOffline * (multiplier - 1));
     s.pendingOffline = 0;
     s.pendingOfflineSeconds = 0;
     s.pendingOfflineTokens = 0;

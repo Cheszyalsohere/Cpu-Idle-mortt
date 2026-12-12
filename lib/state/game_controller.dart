@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/balance.dart';
 import '../core/economy/actions.dart';
 import '../core/economy/cards.dart';
+import '../core/economy/prestige.dart';
 import '../core/economy/goals.dart';
 import '../core/economy/shop.dart';
 import '../core/models/collection.dart';
 import '../core/models/game_state.dart';
+import '../core/models/prestige.dart';
 import '../core/models/research.dart';
 import '../core/models/upgrade.dart';
 import '../core/sim/bench.dart';
@@ -74,6 +76,7 @@ class GameController extends Notifier<GameView> {
   Timer? _timer;
   int _rev = 0;
   double _sinceSave = 0;
+  double _sinceAuto = 0;
   OfflineResult? _welcome;
   final _bug = BugBounty();
   final _bench = BenchTracker();
@@ -164,6 +167,11 @@ class GameController extends Notifier<GameView> {
       ..addAll(Goals.onEvents(_s, snap.events))
       ..addAll(Goals.onTick(_s, snap.incomePerMin));
     _sinceSave += dt;
+    _sinceAuto += dt;
+    if (_sinceAuto >= Balance.autoTunerEverySeconds) {
+      _sinceAuto = 0;
+      if (Prestige.autoUpgrade(_s, snap) > 0) _sinceSave = Balance.autosaveSeconds;
+    }
     if (_sinceSave >= Balance.autosaveSeconds) save();
     _publish(snap, dt);
   }
@@ -254,7 +262,7 @@ class GameController extends Notifier<GameView> {
 
   void claimBug(double bounty) {
     _s.cash += bounty;
-    _s.lifetimeEarned += bounty;
+    _s.earn(bounty);
     _changed();
   }
 
@@ -296,6 +304,29 @@ class GameController extends Notifier<GameView> {
 
   void addBoost(BoostType t) {
     Actions.addBoost(_s, t);
+    _changed();
+  }
+
+  // --- model release (6.16) ---
+
+  /// Releases the model; returns the P gained (0 if not allowed).
+  double releaseModel() {
+    final g = Prestige.release(_s);
+    if (g > 0) {
+      _debouncer.reset();
+      _changed();
+    }
+    return g;
+  }
+
+  bool buyPrestige(PrestigeId id) {
+    final ok = Prestige.buy(_s, id);
+    if (ok) _changed();
+    return ok;
+  }
+
+  void setAutoUpgrade(bool on) {
+    _s.prestige.autoUpgrade = on;
     _changed();
   }
 

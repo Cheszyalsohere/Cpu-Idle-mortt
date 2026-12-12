@@ -2,6 +2,7 @@ import '../balance.dart';
 import 'chip_state.dart';
 import 'cluster_state.dart';
 import 'collection.dart';
+import 'prestige.dart';
 import 'research.dart';
 
 enum BoostType { income, jobs, cooling }
@@ -29,6 +30,7 @@ class GameState {
     Map<BoostType, double>? boostRemaining,
     ResearchState? research,
     CollectionState? collection,
+    PrestigeState? prestige,
     this.building,
     this.bestMinuteTok = 0,
     this.bestMinuteChip = 0,
@@ -42,7 +44,8 @@ class GameState {
     this.saveVersion = currentSaveVersion,
   }) : boostRemaining = boostRemaining ?? {},
        research = research ?? ResearchState(),
-       collection = collection ?? CollectionState();
+       collection = collection ?? CollectionState(),
+       prestige = prestige ?? PrestigeState();
 
   static const currentSaveVersion = 1;
 
@@ -61,6 +64,7 @@ class GameState {
   final Map<BoostType, double> boostRemaining;
   final ResearchState research;
   final CollectionState collection;
+  final PrestigeState prestige;
   BuildState? building;
 
   /// Best tokens served in one minute (Bench, 6.13).
@@ -88,6 +92,12 @@ class GameState {
 
   bool boostActive(BoostType t) => (boostRemaining[t] ?? 0) > 0;
 
+  /// Money that counts as earned (lifetime and this run, for model release P).
+  void earn(double v) {
+    lifetimeEarned += v;
+    prestige.runEarned += v;
+  }
+
   GameState copy() => GameState(
     cash: cash,
     lifetimeEarned: lifetimeEarned,
@@ -97,6 +107,7 @@ class GameState {
     boostRemaining: Map.of(boostRemaining),
     research: research.copy(),
     collection: collection.copy(),
+    prestige: prestige.copy(),
     building: building == null ? null : BuildState(building!.chip, building!.remainingSeconds),
     bestMinuteTok: bestMinuteTok,
     bestMinuteChip: bestMinuteChip,
@@ -120,6 +131,7 @@ class GameState {
     'boostRemaining': {for (final e in boostRemaining.entries) e.key.name: e.value},
     'research': research.toJson(),
     'collection': collection.toJson(),
+    'prestige': prestige.toJson(),
     'building': building?.toJson(),
     'bestMinuteTok': bestMinuteTok,
     'bestMinuteChip': bestMinuteChip,
@@ -150,6 +162,7 @@ class GameState {
       },
       research: ResearchState.fromJson(j['research'] as Map<String, dynamic>? ?? const {}),
       collection: CollectionState.fromJson(j['collection'] as Map<String, dynamic>? ?? const {}),
+      prestige: PrestigeState.fromJson(j['prestige'] as Map<String, dynamic>? ?? const {}),
       building: j['building'] == null ? null : BuildState.fromJson(j['building'] as Map<String, dynamic>),
       bestMinuteTok: d('bestMinuteTok'),
       bestMinuteChip: d('bestMinuteChip').toInt(),

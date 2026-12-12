@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import '../balance.dart';
 import '../economy/cards.dart';
+import '../economy/prestige.dart';
 import '../models/game_state.dart';
 import '../models/research.dart';
 import 'simulator.dart';
@@ -11,7 +12,7 @@ import 'simulator.dart';
 abstract final class Bench {
   static double labPricingMult(GameState s) => 1 + s.research.effect(ResearchId.tokenPricing);
 
-  static double mult(GameState s) => labPricingMult(s) * Cards.modelCardMult(s) * Cards.collectionMult(s);
+  static double mult(GameState s) => labPricingMult(s) * Cards.modelCardMult(s) * Cards.collectionMult(s) * Prestige.incomeMult(s);
 
   static double value(GameState s) => score(s.bestMinuteTok, s);
 

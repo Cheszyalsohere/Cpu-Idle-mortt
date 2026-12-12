@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/balance.dart';
 import '../../core/economy/costs.dart';
 import '../../core/economy/format.dart';
+import '../../core/economy/prestige.dart';
 import '../../core/models/game_state.dart';
+import '../../core/models/prestige.dart';
 import '../../core/models/research.dart';
 import '../../state/game_controller.dart';
+import '../nav.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
 import '../widgets/screen_header.dart';
+import 'model_lab.dart';
 
 /// Display texts for each research (6.7).
 abstract final class ResearchText {
@@ -103,8 +107,39 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     final r = v.s.research;
     final ids = Researches.defs.values.where((d) => d.category == _cat).map((d) => d.id).toList();
 
+    // RISET · MODEL tabs appear after the first model release (6.16).
+    final released = v.s.prestige.modelVersion > 1 || v.s.prestige.parameters > 0;
+    final model = released && ref.watch(labModelTabProvider);
+    final Widget labTabs = !released ? const SizedBox.shrink() : Padding(
+      padding: EdgeInsets.fromLTRB(16 * sc, 0, 16 * sc, 8 * sc),
+      child: SizedBox(
+        height: 30 * sc,
+        child: Row(children: [
+          for (final m in [false, true]) ...[
+            if (m) SizedBox(width: 6 * sc),
+            Expanded(
+              child: _CatTab(
+                label: m ? 'MODEL · ${Fmt.compact(v.s.prestige.parameters)} P' : 'RISET',
+                active: model == m,
+                dot: m && PrestigeId.values.any((id) => Prestige.canBuy(v.s, id)),
+                onTap: () => ref.read(labModelTabProvider.notifier).state = m,
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+    if (model) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const ScreenHeader(title: 'LAB MODEL', subtitle: 'parameter · upgrade permanen'),
+        labTabs,
+        const Expanded(child: ModelLabView()),
+      ]);
+    }
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const ScreenHeader(title: 'RISET', subtitle: 'butuh waktu · nggak pernah reset'),
+      labTabs,
       SizedBox(
         height: 34 * sc,
         child: Padding(
