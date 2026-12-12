@@ -67,38 +67,38 @@ abstract final class Balance {
   static const nodes = <NodeType, NodeSpec>{
     NodeType.n7: NodeSpec(
       tokPerReq: 7, tokPerCoreGHz: 6, hbmBase: 60, wPerCore: 60,
-      psuBase: 1000, coolBase: 400, tempLimit: 83, billingPerTok: 0.010,
+      psuBase: 1000, coolBase: 400, tempLimit: 83, billingPerTok: 0.05,
       baseDemand: 8, uplinkBase: 10, costMult: 1, clockStep: 0.05,
-      npuBase: 20, jobBase: 400,
+      npuBase: 20, jobBase: 150,
       unlockIncomePerMin: 0, socketPrice: 0, buildSeconds: 0,
     ),
     NodeType.n5: NodeSpec(
       tokPerReq: 6, tokPerCoreGHz: 14, hbmBase: 160, wPerCore: 45,
-      psuBase: 4000, coolBase: 1600, tempLimit: 85, billingPerTok: 0.060,
+      psuBase: 4000, coolBase: 1600, tempLimit: 85, billingPerTok: 0.3,
       baseDemand: 80, uplinkBase: 100, costMult: 300, clockStep: 0.05,
-      npuBase: 60, jobBase: 6000,
-      unlockIncomePerMin: 2000, socketPrice: 9000, buildSeconds: 20 * 60,
+      npuBase: 60, jobBase: 1500,
+      unlockIncomePerMin: 1500, socketPrice: 9000, buildSeconds: 20 * 60,
     ),
     NodeType.n3: NodeSpec(
       tokPerReq: 5, tokPerCoreGHz: 32, hbmBase: 420, wPerCore: 32,
-      psuBase: 15000, coolBase: 6000, tempLimit: 88, billingPerTok: 0.35,
+      psuBase: 15000, coolBase: 6000, tempLimit: 88, billingPerTok: 1.75,
       baseDemand: 900, uplinkBase: 1100, costMult: 1e5, clockStep: 0.05,
-      npuBase: 180, jobBase: 80000,
-      unlockIncomePerMin: 300000, socketPrice: 3e6, buildSeconds: 6 * 3600,
+      npuBase: 180, jobBase: 30000,
+      unlockIncomePerMin: 30000, socketPrice: 1500000.0, buildSeconds: 6 * 3600,
     ),
     NodeType.n2: NodeSpec(
       tokPerReq: 4, tokPerCoreGHz: 75, hbmBase: 1100, wPerCore: 24,
-      psuBase: 60000, coolBase: 25000, tempLimit: 90, billingPerTok: 2.0,
+      psuBase: 60000, coolBase: 25000, tempLimit: 90, billingPerTok: 10.0,
       baseDemand: 10000, uplinkBase: 12000, costMult: 4e7, clockStep: 0.05,
       npuBase: 600, jobBase: 1e6,
-      unlockIncomePerMin: 40e6, socketPrice: 1.2e9, buildSeconds: 24 * 3600,
+      unlockIncomePerMin: 2000000.0, socketPrice: 150000000.0, buildSeconds: 24 * 3600,
     ),
   };
 
   static NodeSpec spec(NodeType n) => nodes[n]!;
 
   // --- 6.1 pipeline ---
-  static const demandGrowthPerJob = 1.25;
+  static const demandGrowthPerJob = 1.45;
   static const uplinkGrowth = 1.15;
   static const clockBaseGHz = 1.0;
   static const hbmGrowth = 1.15;
@@ -117,7 +117,7 @@ abstract final class Balance {
   // --- 6.3 money / jobs ---
   static const jobCompletionBonusSeconds = 120.0;
   static const jobsPerChip = 10;
-  static const jobGrowth = 2.2;
+  static const jobGrowth = 1.9;
 
   /// Zero-based job steps that are a choice between two jobs ("ATAU").
   static const jobChoiceSteps = {2, 4, 6, 8};

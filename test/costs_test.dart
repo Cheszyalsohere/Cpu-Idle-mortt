@@ -113,9 +113,10 @@ void main() {
     final s = GameState.newGame()..cash = 1e6;
     expect(Actions.canBuild(s, 1e9), isFalse, reason: 'jobs not done');
     s.chips[0].contractIndex = Balance.jobsPerChip;
-    expect(Actions.canBuild(s, 1999), isFalse, reason: 'income too low');
-    expect(Actions.startBuild(s, 2000), isTrue);
-    expect(s.cash, 1e6 - 9000);
+    final n5 = Balance.spec(NodeType.n5);
+    expect(Actions.canBuild(s, n5.unlockIncomePerMin - 1), isFalse, reason: 'income too low');
+    expect(Actions.startBuild(s, n5.unlockIncomePerMin), isTrue);
+    expect(s.cash, 1e6 - n5.socketPrice);
     expect(s.building!.chip, 1);
     expect(s.building!.remainingSeconds, closeTo(20 * 60 * (1 - 0.15 - 0.15), 1e-9),
         reason: 'two buildTime perks (left option default) on 7nm');

@@ -186,13 +186,13 @@ void main() {
       final s = midGame7nm();
       final c = s.chips[0];
       c.contractIndex = 0;
-      c.contractProgress = 399.9; // target 400
+      c.contractProgress = Balance.spec(c.node).jobBase - 0.1;
       final demand0 = Pipeline.demand(c);
       final snap = Simulator.step(s, 1);
       expect(c.contractIndex, 1);
       expect(snap.events.single.type, SimEventType.jobDone);
-      expect(Pipeline.demand(c), closeTo(demand0 * 1.25, 1e-9));
-      expect(Simulator.billingPerTok(s, 0), closeTo(0.010 * 1.10, 1e-12)); // pay +10%
+      expect(Pipeline.demand(c), closeTo(demand0 * Balance.demandGrowthPerJob, 1e-9));
+      expect(Simulator.billingPerTok(s, 0), closeTo(Balance.spec(c.node).billingPerTok * 1.10, 1e-12)); // pay +10%
     });
 
     test('gems perk is granted once on completion', () {
