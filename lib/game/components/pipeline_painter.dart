@@ -9,7 +9,6 @@ import 'rig_paint.dart';
 /// Center bottom: TOKENIZER bar, queue zone (legend, DITOLAK, funnel, status), USERS bar.
 abstract final class PipelinePainter {
   static final _funnel = Path();
-  static final _liquid = Path();
   static final _shine = Paint();
 
   static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double shownQueue, double t) {
@@ -84,32 +83,34 @@ abstract final class PipelinePainter {
       ..close();
     canvas.drawPath(_funnel, p.fill(Color.alphaBlend(green.withValues(alpha: 0.06), p.c.rigPanelBg)));
 
-    // Queue as liquid inside the funnel: wavy surface at the fill level.
+    // Queue as a rack of slots inside the funnel, lit from the bottom as requests wait.
+    // One row per slot up to 10 rows; with more slots each row stands for several.
     final frac = f.queueCap <= 0 ? 0.0 : (shownQueue / f.queueCap).clamp(0.0, 1.0);
-    final inner = bottom - top - 3 * s;
-    final level = bottom - 1.5 * s - inner * frac;
-    if (frac > 0.005) {
-      double halfAt(double y) => (nb + (fw - nb) * ((bottom - y) / (bottom - top))) / 2 - 2 * s;
-      final amp = 1.6 * s * (0.4 + 0.6 * math.min(1.0, f.admitted / math.max(1.0, f.serviceReq)));
-      final w0 = halfAt(level);
-      _liquid.reset();
-      _liquid.moveTo(cx - w0, level);
-      const n = 16;
-      for (var i = 1; i <= n; i++) {
-        final x = cx - w0 + 2 * w0 * i / n;
-        _liquid.lineTo(x, level + math.sin(i / n * 2 * math.pi * 1.5 + t * 3) * amp);
+    final rows = math.min(10, math.max(1, f.queueCap));
+    final innerTop = top + 5 * s;
+    final innerBottom = bottom - 4 * s;
+    final rowGap = 2.5 * s;
+    final rowH = (innerBottom - innerTop - (rows - 1) * rowGap) / rows;
+    final filled = frac * rows;
+    double halfAt(double y) => (nb + (fw - nb) * ((bottom - y) / (bottom - top))) / 2;
+    for (var k = 0; k < rows; k++) {
+      final yb = innerBottom - k * (rowH + rowGap);
+      final yt = yb - rowH;
+      final half = halfAt(yt) - 5 * s;
+      if (half <= 2 * s) continue;
+      final cell = RRect.fromRectAndRadius(
+          Rect.fromLTRB(cx - half, yt, cx + half, yb), Radius.circular(math.min(rowH / 2, 4 * s)));
+      final amount = (filled - k).clamp(0.0, 1.0);
+      if (amount <= 0) {
+        canvas.drawRRect(cell, p.stroke(green.withValues(alpha: 0.22), 1));
+        continue;
       }
-      final wb = halfAt(bottom - 1.5 * s);
-      _liquid
-        ..lineTo(cx + wb, bottom - 1.5 * s)
-        ..lineTo(cx - wb, bottom - 1.5 * s)
-        ..close();
-      _shine.shader = Gradient.linear(Offset(0, level), Offset(0, bottom), [
-        p.c.request.withValues(alpha: 0.9),
-        p.c.request.withValues(alpha: 0.45),
-      ]);
-      canvas.drawPath(_liquid, _shine);
+      final isTop = filled - k < 1;
+      final glow = isTop ? 0.75 + 0.25 * math.sin(t * 5) : 1.0;
+      canvas.drawRRect(cell, p.fill(p.c.request.withValues(alpha: (0.3 + 0.55 * amount) * glow)));
+      canvas.drawRRect(cell, p.stroke(p.c.request, 1));
     }
+
     canvas.drawPath(_funnel, p.stroke(green, 1.5));
 
     // Status text left of the funnel bottom, rate right.
