@@ -47,6 +47,9 @@ class ChipState {
   /// Thermal throttle hysteresis state.
   bool throttled;
 
+  /// Extra demand factor (Stress Test surges only; not saved).
+  double demandMult = 1;
+
   NodeSpec get spec => Balance.spec(node);
   int get clusterSlotLv => clusters.length - 1;
   bool get jobsDone => contractIndex >= Balance.jobsPerChip;

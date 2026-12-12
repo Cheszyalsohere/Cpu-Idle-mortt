@@ -73,7 +73,9 @@ abstract final class Pipeline {
   static double clockGHz(ChipState c, int clockLv) => Balance.clockBaseGHz + c.spec.clockStep * clockLv;
 
   static double demand(ChipState c) =>
-      c.spec.baseDemand * math.pow(Balance.demandGrowthPerJob, c.contractIndex.clamp(0, Balance.jobsPerChip));
+      c.spec.baseDemand *
+      math.pow(Balance.demandGrowthPerJob, c.contractIndex.clamp(0, Balance.jobsPerChip)) *
+      c.demandMult;
 
   static double uplinkCap(ChipState c, ResearchState r, [double crew = 1]) =>
       c.spec.uplinkBase *

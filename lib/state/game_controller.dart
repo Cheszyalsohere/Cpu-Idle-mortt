@@ -9,10 +9,12 @@ import '../core/economy/cards.dart';
 import '../core/economy/prestige.dart';
 import '../core/economy/goals.dart';
 import '../core/economy/shop.dart';
+import '../core/economy/stress.dart';
 import '../core/models/collection.dart';
 import '../core/models/game_state.dart';
 import '../core/models/prestige.dart';
 import '../core/models/research.dart';
+import '../core/models/stress.dart';
 import '../core/models/upgrade.dart';
 import '../core/sim/bench.dart';
 import '../core/sim/bug_bounty.dart';
@@ -305,6 +307,15 @@ class GameController extends Notifier<GameView> {
   void addBoost(BoostType t) {
     Actions.addBoost(_s, t);
     _changed();
+  }
+
+  // --- stress test (6.17) ---
+
+  /// Pays a finished Stress Test run into the player's state.
+  StressReward finishStress(StressScenario sc, StressResult r, {required bool daily}) {
+    final reward = StressRules.apply(_s, sc, r, day: StressRules.day(DateTime.fromMillisecondsSinceEpoch(_now())), daily: daily);
+    _changed();
+    return reward;
   }
 
   // --- model release (6.16) ---

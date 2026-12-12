@@ -281,6 +281,21 @@ abstract final class Balance {
     'headStart': PrestigeSpec(15, 1, 1),
     'autoTuner': PrestigeSpec(25, 1, 1),
   };
+
+  // --- 6.17 Stress Test ---
+  /// The sandbox sim runs this many times faster than real time.
+  static const stressSimSpeed = 10.0;
+
+  /// Real seconds a serve target must hold to count.
+  static const stressHoldSeconds = 3.0;
+
+  /// Star 2: at least this share of the budget left.
+  static const stressBudgetStar = 0.30;
+
+  /// Star 3: rejects below this share of demand at the end.
+  static const stressCleanShare = 0.01;
+  static const stressGems = [20, 50, 120];
+  static const stressHardStarP = 1.0;
 }
 
 /// One permanent upgrade bought with Parameters (6.16): cost = cost0 × growth^lv.

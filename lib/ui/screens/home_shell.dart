@@ -19,6 +19,7 @@ import 'jobs_screen.dart';
 import 'research_screen.dart';
 import 'rig_screen.dart';
 import 'shop_screen.dart';
+import 'stress_screen.dart';
 
 /// Root screen: body + bottom nav. Saves when the app goes to background.
 class HomeShell extends ConsumerStatefulWidget {
@@ -123,8 +124,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
       NavTab.rig => const RigScreen(),
       NavTab.shop => const ShopScreen(),
       NavTab.missions => const JobsScreen(),
-      // Global shows the Board until Stress Test arrives (M13).
-      NavTab.global => const BoardScreen(),
+      NavTab.global => const StressScreen(),
+      NavTab.board => const BoardScreen(),
       NavTab.collection => const CollectionScreen(),
       NavTab.lab => const ResearchScreen(),
     };

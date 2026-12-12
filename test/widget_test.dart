@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flame/game.dart';
 import 'dart:convert';
 
+import 'package:silicon_rise/state/stress_controller.dart';
 import 'package:silicon_rise/core/models/prestige.dart';
 import 'package:silicon_rise/core/economy/prestige.dart';
 import 'package:silicon_rise/app.dart';
@@ -84,7 +85,8 @@ void main() {
 
   testWidgets('Board and Jobs screens open from the nav', (tester) async {
     await boot(tester);
-    await tester.tap(find.text('Global'));
+    await tester.tap(find.byIcon(Icons.arrow_drop_down)); // top bar 7NM ▾
+
     await tester.pump();
     expect(find.text('BOARD'), findsOneWidget);
     expect(find.text('+ 5NM'), findsOneWidget);
@@ -97,7 +99,9 @@ void main() {
     expect(find.text('ATAU'), findsWidgets);
 
     // Back to the rig through the 7NM socket.
-    await tester.tap(find.text('Global'));
+    await tester.tap(find.byIcon(Icons.memory_outlined));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.arrow_drop_down));
     await tester.pump();
     await tester.tap(find.text('7NM'));
     await tester.pump();
@@ -174,7 +178,7 @@ void main() {
     g.chips[2].unlocked = true;
     g.prestige.runEarned = 1e9;
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Global'));
+    await tester.tap(find.byIcon(Icons.arrow_drop_down));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('RILIS MODEL v2'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('+10 P'), findsWidgets);
@@ -208,6 +212,34 @@ void main() {
     await tester.pump();
     expect(Prestige.level(g, PrestigeId.modelScale), 1);
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('Global opens Stress Test; a sandbox run never touches the rig', (tester) async {
+    final container = await boot(tester);
+    final g = container.read(gameProvider.notifier).raw;
+    final cash = g.cash;
+    await tester.tap(find.text('Global'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('STRESS TEST'), findsOneWidget);
+    expect(find.text('MULAI'), findsNWidgets(3));
+    await tester.tap(find.text('MULAI').first);
+    await tester.pump();
+    final ctl = container.read(stressProvider.notifier);
+    expect(ctl.run, isNotNull);
+    expect(find.text('UPGRADE'), findsOneWidget);
+    // Play it out quickly: time runs out.
+    for (var i = 0; i < 2000 && !ctl.run!.done; i++) {
+      ctl.step(0.1);
+    }
+    await tester.pump();
+    expect(find.text('GAGAL'), findsOneWidget);
+    expect(g.cash, greaterThanOrEqualTo(cash), reason: 'main rig keeps earning; sandbox spends nothing from it');
+    await tester.tap(find.text('SELESAI'));
+    await tester.pump();
+    expect(ctl.run, isNull);
+    expect(find.text('HARI INI'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('cluster card is visible on the rig without scrolling', (tester) async {

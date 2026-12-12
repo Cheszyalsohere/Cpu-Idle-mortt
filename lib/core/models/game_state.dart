@@ -3,6 +3,7 @@ import 'chip_state.dart';
 import 'cluster_state.dart';
 import 'collection.dart';
 import 'prestige.dart';
+import 'stress.dart';
 import 'research.dart';
 
 enum BoostType { income, jobs, cooling }
@@ -31,6 +32,7 @@ class GameState {
     ResearchState? research,
     CollectionState? collection,
     PrestigeState? prestige,
+    StressState? stress,
     this.building,
     this.bestMinuteTok = 0,
     this.bestMinuteChip = 0,
@@ -45,7 +47,8 @@ class GameState {
   }) : boostRemaining = boostRemaining ?? {},
        research = research ?? ResearchState(),
        collection = collection ?? CollectionState(),
-       prestige = prestige ?? PrestigeState();
+       prestige = prestige ?? PrestigeState(),
+       stress = stress ?? StressState();
 
   static const currentSaveVersion = 1;
 
@@ -65,6 +68,7 @@ class GameState {
   final ResearchState research;
   final CollectionState collection;
   final PrestigeState prestige;
+  final StressState stress;
   BuildState? building;
 
   /// Best tokens served in one minute (Bench, 6.13).
@@ -108,6 +112,7 @@ class GameState {
     research: research.copy(),
     collection: collection.copy(),
     prestige: prestige.copy(),
+    stress: stress.copy(),
     building: building == null ? null : BuildState(building!.chip, building!.remainingSeconds),
     bestMinuteTok: bestMinuteTok,
     bestMinuteChip: bestMinuteChip,
@@ -132,6 +137,7 @@ class GameState {
     'research': research.toJson(),
     'collection': collection.toJson(),
     'prestige': prestige.toJson(),
+    'stress': stress.toJson(),
     'building': building?.toJson(),
     'bestMinuteTok': bestMinuteTok,
     'bestMinuteChip': bestMinuteChip,
@@ -163,6 +169,7 @@ class GameState {
       research: ResearchState.fromJson(j['research'] as Map<String, dynamic>? ?? const {}),
       collection: CollectionState.fromJson(j['collection'] as Map<String, dynamic>? ?? const {}),
       prestige: PrestigeState.fromJson(j['prestige'] as Map<String, dynamic>? ?? const {}),
+      stress: StressState.fromJson(j['stress'] as Map<String, dynamic>? ?? const {}),
       building: j['building'] == null ? null : BuildState.fromJson(j['building'] as Map<String, dynamic>),
       bestMinuteTok: d('bestMinuteTok'),
       bestMinuteChip: d('bestMinuteChip').toInt(),

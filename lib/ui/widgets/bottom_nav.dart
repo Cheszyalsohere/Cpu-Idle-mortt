@@ -8,11 +8,15 @@ enum NavTab {
   rig('Rig', Icons.memory_outlined),
   lab('Lab', Icons.science_outlined),
   collection('Koleksi', Icons.inventory_2_outlined),
-  global('Global', Icons.public);
+  global('Global', Icons.public),
 
-  const NavTab(this.label, this.icon);
+  /// Board (8.2): opened from the top bar, not shown in the bar itself.
+  board('Board', Icons.developer_board, inBar: false);
+
+  const NavTab(this.label, this.icon, {this.inBar = true});
   final String label;
   final IconData icon;
+  final bool inBar;
 }
 
 /// Bottom nav (58 high at 390 base width). Rig sits in the middle as a raised cyan box.
@@ -38,11 +42,11 @@ class BottomNav extends StatelessWidget {
           height: 58 * scale,
           child: Row(
             children: [
-              for (final tab in NavTab.values)
+              for (final tab in NavTab.values.where((t) => t.inBar))
                 Expanded(
                   child: _NavItem(
                     tab: tab,
-                    active: tab == current,
+                    active: tab == current || (current == NavTab.board && tab == NavTab.rig),
                     scale: scale,
                     showDot: tab == NavTab.lab && labReady,
                     onTap: () => onTap(tab),

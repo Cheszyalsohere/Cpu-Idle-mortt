@@ -88,7 +88,7 @@ class TopBar extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   GestureDetector(
-                    onTap: () => ref.read(navProvider.notifier).state = NavTab.global,
+                    onTap: () => ref.read(navProvider.notifier).state = NavTab.board,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
