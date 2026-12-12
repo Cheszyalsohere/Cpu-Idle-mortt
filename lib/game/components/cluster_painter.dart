@@ -88,7 +88,9 @@ abstract final class ClusterPainter {
           ..drawLine(m.translate(-h, 0), m.translate(h, 0), pl)
           ..drawLine(m.translate(0, -h), m.translate(0, h), pl);
       } else {
-        canvas.drawRRect(rr, p.stroke(p.c.divider, 1));
+        // Empty core slot: dark cell with a faint border so all 16 slots read as a grid.
+        canvas.drawRRect(rr, p.fill(p.c.coreFill.withValues(alpha: p.c.isDark ? 0.25 : 0.35)));
+        canvas.drawRRect(rr, p.stroke(p.c.coreBorder.withValues(alpha: 0.18), 1));
       }
     }
 

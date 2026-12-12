@@ -97,15 +97,16 @@ class RigLayout {
     );
   }
 
-  /// Column rect of cluster [i] when [owned] clusters exist. Index == owned is a narrow
-  /// column on the right: the next locked socket, or the NPU once all 4 clusters exist.
+  /// Column rect of cluster [i] when [owned] clusters exist. Columns keep the width they
+  /// have at 4/4, starting from the left, so buying a cluster adds a column next to the
+  /// last one. Index == owned is a narrow dashed column right after the last cluster: the
+  /// next socket, or the NPU once all 4 clusters exist.
   Rect clusterSlot(int i, int owned) {
-    final lockedW = 20 * s;
+    final narrowW = 20 * s;
     final g = 5 * s;
-    final gaps = (owned - 1) * g + g;
-    final w = (clusters.width - lockedW - gaps) / owned;
+    final w = (clusters.width - narrowW - 4 * g) / 4;
     if (i < owned) return Rect.fromLTWH(clusters.left + i * (w + g), clusters.top, w, clusters.height);
-    return Rect.fromLTWH(clusters.right - lockedW, clusters.top, lockedW, clusters.height);
+    return Rect.fromLTWH(clusters.left + owned * (w + g), clusters.top, narrowW, clusters.height);
   }
 
   /// Buffer strip under cluster [i].
