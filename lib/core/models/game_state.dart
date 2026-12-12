@@ -29,6 +29,10 @@ class GameState {
     ResearchState? research,
     this.building,
     this.bestMinuteTok = 0,
+    this.bestMinuteChip = 0,
+    this.bestMinuteAtMs = 0,
+    this.goalIndex = 0,
+    this.goalProgress = 0,
     this.pendingOffline = 0,
     this.pendingOfflineSeconds = 0,
     this.lastSeenMs = 0,
@@ -58,6 +62,14 @@ class GameState {
   /// Best tokens served in one minute (Bench, 6.13).
   double bestMinuteTok;
 
+  /// Chip that served the most tokens in the best minute, and when (ms since epoch).
+  int bestMinuteChip;
+  int bestMinuteAtMs;
+
+  /// Current goal and its counter (CLAUDE.md 4, "Goal").
+  int goalIndex;
+  double goalProgress;
+
   /// Offline earnings waiting for the Welcome back claim.
   double pendingOffline;
 
@@ -79,6 +91,10 @@ class GameState {
         research: research.copy(),
         building: building == null ? null : BuildState(building!.chip, building!.remainingSeconds),
         bestMinuteTok: bestMinuteTok,
+        bestMinuteChip: bestMinuteChip,
+        bestMinuteAtMs: bestMinuteAtMs,
+        goalIndex: goalIndex,
+        goalProgress: goalProgress,
         pendingOffline: pendingOffline,
         pendingOfflineSeconds: pendingOfflineSeconds,
         lastSeenMs: lastSeenMs,
@@ -96,6 +112,10 @@ class GameState {
         'research': research.toJson(),
         'building': building?.toJson(),
         'bestMinuteTok': bestMinuteTok,
+        'bestMinuteChip': bestMinuteChip,
+        'bestMinuteAtMs': bestMinuteAtMs,
+        'goalIndex': goalIndex,
+        'goalProgress': goalProgress,
         'pendingOffline': pendingOffline,
         'pendingOfflineSeconds': pendingOfflineSeconds,
         'lastSeenMs': lastSeenMs,
@@ -122,6 +142,10 @@ class GameState {
       research: ResearchState.fromJson(j['research'] as Map<String, dynamic>? ?? const {}),
       building: j['building'] == null ? null : BuildState.fromJson(j['building'] as Map<String, dynamic>),
       bestMinuteTok: d('bestMinuteTok'),
+      bestMinuteChip: d('bestMinuteChip').toInt(),
+      bestMinuteAtMs: d('bestMinuteAtMs').toInt(),
+      goalIndex: d('goalIndex').toInt(),
+      goalProgress: d('goalProgress'),
       pendingOffline: d('pendingOffline'),
       pendingOfflineSeconds: d('pendingOfflineSeconds'),
       lastSeenMs: (j['lastSeenMs'] as num? ?? 0).toInt(),

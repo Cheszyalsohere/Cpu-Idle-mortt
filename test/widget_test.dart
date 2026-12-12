@@ -109,4 +109,36 @@ void main() {
     expect(container.read(gameProvider).s.cash, greaterThanOrEqualTo(cash + pending * 2));
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('Lab starts a research; Boost and Bench modals open', (tester) async {
+    final container = await boot(tester);
+    final g = container.read(gameProvider.notifier).raw..cash = 1e6;
+    await tester.tap(find.text('Lab'));
+    await tester.pump();
+    expect(find.text('RISET'), findsOneWidget);
+    expect(find.text('JOB PIPELINE'), findsOneWidget);
+    await tester.tap(find.text(r'$6.00K').first);
+    await tester.pump();
+    expect(g.research.active, hasLength(1));
+    expect(find.text('JALAN'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+
+    await tester.tap(find.byIcon(Icons.memory_outlined));
+    await tester.pump();
+    expect(find.textContaining('GOAL 1'), findsOneWidget);
+    await tester.tap(find.text('×2 BOOSTS'));
+    await tester.pump();
+    expect(find.text('BOOST'), findsOneWidget);
+    await tester.tap(find.text('+5 MNT').first);
+    await tester.pump();
+    expect(g.boostRemaining[BoostType.income], 300);
+    await tester.tap(find.text('OK'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.byIcon(Icons.speed).first);
+    await tester.pump();
+    expect(find.text('MENIT TERBAIK'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pump(const Duration(seconds: 3));
+  });
 }

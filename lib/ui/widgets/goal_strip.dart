@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/economy/goals.dart';
 import '../../core/sim/status.dart';
 import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
@@ -39,6 +40,10 @@ class GoalStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(gameProvider.select((v) => v.status));
+    final goalIndex = ref.watch(gameProvider.select((v) => v.s.goalIndex));
+    final progress = ref.watch(gameProvider.select((v) => v.s.goalProgress));
+    final goal = Goals.at(goalIndex);
+    final frac = (progress / goal.target).clamp(0.0, 1.0);
     final c = context.rig;
     final sc = context.sc;
     final col = statusColor(context, status);
@@ -74,18 +79,57 @@ class GoalStrip extends ConsumerWidget {
             ),
           ),
           SizedBox(width: 10 * sc),
-          Caps('GOAL', color: c.cyan),
-          SizedBox(width: 6 * sc),
           Expanded(
-            child: Text(
-              'Misi kecil datang di update berikutnya',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Tokens.ui(size: 11 * sc, color: c.textMuted),
+            child: Container(
+              height: 24 * sc,
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.divider, width: 2))),
+              foregroundDecoration: _ProgressLine(frac, c.cyan),
+              child: Row(children: [
+                Caps('GOAL ${goalIndex + 1}', color: c.cyan),
+                SizedBox(width: 6 * sc),
+                Expanded(
+                  child: Text(
+                    Goals.text(goal),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Tokens.ui(size: 11.5 * sc, color: c.text),
+                  ),
+                ),
+                SizedBox(width: 4 * sc),
+                Text(Goals.progressText(goal, progress), style: Tokens.mono(size: 10 * sc, color: c.textDim)),
+                SizedBox(width: 6 * sc),
+                Icon(Icons.diamond_outlined, size: 12 * sc, color: c.cyan),
+                Text('${Goals.gems(goalIndex)}', style: Tokens.mono(size: 10 * sc, color: c.cyan, weight: FontWeight.w700)),
+              ]),
             ),
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Cyan progress line along the bottom edge of the goal text.
+class _ProgressLine extends Decoration {
+  const _ProgressLine(this.frac, this.color);
+  final double frac;
+  final Color color;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _ProgressPainter(frac, color);
+}
+
+class _ProgressPainter extends BoxPainter {
+  _ProgressPainter(this.frac, this.color);
+  final double frac;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration cfg) {
+    final size = cfg.size!;
+    canvas.drawRect(
+      Rect.fromLTWH(offset.dx, offset.dy + size.height - 2, size.width * frac, 2),
+      Paint()..color = color,
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:silicon_rise/core/balance.dart';
 import 'package:silicon_rise/core/economy/actions.dart';
 import 'package:silicon_rise/core/economy/build_status.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
+import 'package:silicon_rise/core/models/upgrade.dart';
 import 'package:silicon_rise/core/sim/simulator.dart';
 import 'package:silicon_rise/data/save_repository.dart';
 import 'package:silicon_rise/state/game_controller.dart';
@@ -199,5 +200,48 @@ void main() {
     ctl().tick();
     expect(view().snap.chips.length, 2);
     expect(view().snap.chips.every((c) => c.incomePerSec > 0), isTrue);
+  });
+
+  test('a bug appears within 8 minutes online and FIX pays 15 min of income', () async {
+    view();
+    var seen = false;
+    for (var i = 0; i < 8 * 60 + 5 && !seen; i++) {
+      now += 1000;
+      ctl().tick();
+      seen = view().bugVisible;
+    }
+    expect(seen, isTrue);
+    final cash = view().s.cash;
+    final bounty = ctl().tapBug();
+    expect(view().bugVisible, isFalse);
+    expect(bounty, greaterThanOrEqualTo(Balance.bugMinBounty));
+    ctl().claimBug(bounty);
+    expect(view().s.cash, closeTo(cash + bounty, 1e-6));
+  });
+
+  test('no bug while a modal is open', () async {
+    view();
+    ctl().modalOpened();
+    for (var i = 0; i < 9 * 60; i++) {
+      now += 1000;
+      ctl().tick();
+    }
+    expect(view().bugVisible, isFalse);
+    ctl().modalClosed();
+    now += 1000;
+    ctl().tick();
+    expect(view().bugVisible, isTrue);
+  });
+
+  test('buying cores twice finishes goal 1 and pays gems', () async {
+    view();
+    final s = ctl().raw..cash = 1000;
+    ctl().buy(UpgradeId.cores);
+    ctl().buy(UpgradeId.cores);
+    expect(s.goalIndex, 1);
+    expect(s.gems, 5);
+    expect(view().goalsDone, hasLength(1), reason: 'the view of that buy carries it');
+    ctl().selectCluster(0);
+    expect(view().goalsDone, isEmpty, reason: 'only once');
   });
 }

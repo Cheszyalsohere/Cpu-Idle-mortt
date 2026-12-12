@@ -1,14 +1,14 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/balance.dart';
 import '../../core/economy/format.dart';
 import '../../state/game_controller.dart';
+import '../../core/sim/bench.dart';
 import '../nav.dart';
 import '../theme/tokens.dart';
 import 'bottom_nav.dart';
+import 'rig_modals.dart';
 import 'common.dart';
 import 'settings_sheet.dart';
 
@@ -21,7 +21,7 @@ class TopBar extends ConsumerWidget {
     final v = ref.watch(gameProvider);
     final c = context.rig;
     final sc = context.sc;
-    final bench = 10 * math.sqrt(v.s.bestMinuteTok);
+    final bench = Bench.value(v.s);
     final node = v.s.chips[v.s.activeChip].node.label;
 
     return SizedBox(
@@ -53,7 +53,7 @@ class TopBar extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 GestureDetector(
-                  onTap: () => showSoon(context, 'Bench'),
+                  onTap: () => showBenchModal(context, ref),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

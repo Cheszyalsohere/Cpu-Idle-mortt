@@ -146,6 +146,22 @@ abstract final class Balance {
   static const researchSlotGemCost = [0, 30, 150, 400, 1000]; // slot 1..5
   static const researchSpeedMaxReduction = 0.40;
 
+  // --- 6.11 bug bounty ---
+  static const bugMinIntervalSeconds = 3 * 60.0;
+  static const bugMaxIntervalSeconds = 8 * 60.0;
+  static const bugVisibleSeconds = 60.0;
+  static const bugBountySeconds = 15 * 60.0;
+  static const bugMinBounty = 500.0;
+
+  // --- 6.13 bench ---
+  static const benchWindowSeconds = 60.0;
+  static const benchScale = 10.0;
+
+  // --- goals ---
+  static const goalBaseGems = 5;
+  static const goalGemsStep = 1;
+  static const goalMaxGems = 40;
+
   // --- 6.12 status monitor ---
   static const statusHoldSeconds = 3.0;
 

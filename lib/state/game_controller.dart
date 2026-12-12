@@ -4,9 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/balance.dart';
 import '../core/economy/actions.dart';
+import '../core/economy/goals.dart';
 import '../core/economy/shop.dart';
 import '../core/models/game_state.dart';
+import '../core/models/research.dart';
 import '../core/models/upgrade.dart';
+import '../core/sim/bench.dart';
+import '../core/sim/bug_bounty.dart';
 import '../core/sim/offline.dart';
 import '../core/sim/simulator.dart';
 import '../core/sim/status.dart';
@@ -20,6 +24,10 @@ class GameView {
     required this.status,
     required this.rev,
     this.welcome,
+    this.bugVisible = false,
+    this.minuteTok = 0,
+    this.minuteSeconds = 0,
+    this.goalsDone = const [],
   });
   final GameState s;
   final SimSnapshot snap;
@@ -30,6 +38,16 @@ class GameView {
 
   /// Offline result waiting for the Welcome back sheet (section 7), null when none.
   final OfflineResult? welcome;
+
+  /// Bug Bounty icon showing in the rig (6.11).
+  final bool bugVisible;
+
+  /// Tokens served so far in the current online minute (Bench modal).
+  final double minuteTok;
+  final double minuteSeconds;
+
+  /// Goals finished by the update that produced this view (for a toast).
+  final List<(GoalDef, int)> goalsDone;
 
   ChipSnapshot? get active => snap.forChip(s.activeChip);
   double get incomePerSec => snap.incomePerSec;
@@ -54,6 +72,10 @@ class GameController extends Notifier<GameView> {
   int _rev = 0;
   double _sinceSave = 0;
   OfflineResult? _welcome;
+  final _bug = BugBounty();
+  final _bench = BenchTracker();
+  final _goalsDone = <(GoalDef, int)>[];
+  int _modals = 0;
 
   static const _dt = 1 / Balance.tickHz;
 
@@ -95,6 +117,8 @@ class GameController extends Notifier<GameView> {
     } else {
       Offline.settle(_s, r);
     }
+    _bench.reset(); // an offline gap breaks the online minute
+    _goalsDone.addAll(Goals.onEvents(_s, r.events));
     _publish(Simulator.step(_s, 0));
     save();
   }
@@ -102,7 +126,19 @@ class GameController extends Notifier<GameView> {
   GameView _view(SimSnapshot snap, [double dt = 0]) {
     final a = snap.forChip(_s.activeChip);
     final raw = a == null ? RigStatus.balance : Status.of(a);
-    return GameView(s: _s, snap: snap, status: _debouncer.update(raw, dt), rev: ++_rev, welcome: _welcome);
+    final done = List.of(_goalsDone);
+    _goalsDone.clear();
+    return GameView(
+      s: _s,
+      snap: snap,
+      status: _debouncer.update(raw, dt),
+      rev: ++_rev,
+      welcome: _welcome,
+      bugVisible: _bug.visible,
+      minuteTok: _bench.tok,
+      minuteSeconds: _bench.seconds,
+      goalsDone: done,
+    );
   }
 
   void _publish(SimSnapshot snap, [double dt = 0]) => state = _view(snap, dt);
@@ -119,6 +155,11 @@ class GameController extends Notifier<GameView> {
     final dt = wall.clamp(_dt, Balance.onlineGapSeconds);
     final snap = Simulator.step(_s, dt);
     _s.lastSeenMs = now;
+    _bench.add(_s, snap, dt, now);
+    _bug.tick(dt, blocked: _modals > 0 || _welcome != null);
+    _goalsDone
+      ..addAll(Goals.onEvents(_s, snap.events))
+      ..addAll(Goals.onTick(_s, snap.incomePerMin));
     _sinceSave += dt;
     if (_sinceSave >= Balance.autosaveSeconds) save();
     _publish(snap, dt);
@@ -161,7 +202,10 @@ class GameController extends Notifier<GameView> {
 
   bool buy(UpgradeId id) {
     final ok = Actions.buyUpgrade(_s, _s.activeChip, id);
-    if (ok) _changed();
+    if (ok) {
+      _goalsDone.addAll(Goals.onBuy(_s, id));
+      _changed();
+    }
     return ok;
   }
 
@@ -178,6 +222,42 @@ class GameController extends Notifier<GameView> {
   void chooseJob(int step, int option, {int? chip}) {
     if (Actions.chooseJob(_s, chip ?? _s.activeChip, step, option)) _changed();
   }
+
+  // --- research (6.7) ---
+
+  bool startResearch(ResearchId id) {
+    final ok = Actions.startResearch(_s, id);
+    if (ok) {
+      _goalsDone.addAll(Goals.onResearchStarted(_s));
+      _changed();
+    }
+    return ok;
+  }
+
+  bool unlockResearchSlot() {
+    final ok = Actions.unlockResearchSlot(_s);
+    if (ok) _changed();
+    return ok;
+  }
+
+  // --- bug bounty (6.11) ---
+
+  /// The bug icon was tapped: it disappears and the bounty is fixed at today's income.
+  double tapBug() {
+    _bug.take();
+    _changed(persist: false);
+    return BugBounty.bounty(state.incomePerSec);
+  }
+
+  void claimBug(double bounty) {
+    _s.cash += bounty;
+    _s.lifetimeEarned += bounty;
+    _changed();
+  }
+
+  /// Modals call these so no bug appears while one is open.
+  void modalOpened() => _modals++;
+  void modalClosed() => _modals = (_modals - 1).clamp(0, 1 << 20);
 
   /// Open chip [i] in the Rig screen (only built chips).
   void setActiveChip(int i) {

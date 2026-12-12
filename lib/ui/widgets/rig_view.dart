@@ -7,6 +7,7 @@ import '../../game/rig_game.dart';
 import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'rig_modals.dart';
 
 /// Hosts the Flame rig inside the Rig screen and feeds it each tick.
 class RigView extends ConsumerStatefulWidget {
@@ -45,7 +46,10 @@ class _RigViewState extends ConsumerState<RigView> {
         border: Border.all(color: c.rigBorder),
       ),
       clipBehavior: Clip.antiAlias,
-      child: GameWidget(game: _game),
+      child: Stack(children: [
+        Positioned.fill(child: GameWidget(game: _game)),
+        Positioned(top: 18 * sc, right: 78 * sc, child: const BugIcon()),
+      ]),
     );
   }
 }

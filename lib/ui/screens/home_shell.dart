@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/balance.dart';
+import '../../core/economy/goals.dart';
 import '../../core/sim/offline.dart';
 import '../../core/sim/simulator.dart';
 import '../../state/game_controller.dart';
@@ -13,6 +14,7 @@ import '../widgets/contract_bar.dart';
 import '../widgets/welcome_back_sheet.dart';
 import 'board_screen.dart';
 import 'jobs_screen.dart';
+import 'research_screen.dart';
 import 'rig_screen.dart';
 import 'shop_screen.dart';
 
@@ -78,7 +80,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
         case SimEventType.jobDone:
           showToast(context, 'Job ${e.job!.name} selesai · ${perkLabel(e.job!)}', accent: c.money);
         case SimEventType.researchDone:
-          break;
+          showToast(context, 'Riset ${ResearchText.name(e.research!)} naik ke LV ${s.research.level(e.research!)}',
+              accent: c.hbm);
       }
     }
   }
@@ -95,6 +98,11 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     ref.listen(gameProvider.select((v) => v.welcome), (_, r) => _maybeWelcome(r));
     ref.listen(gameProvider.select((v) => v.snap.events), (_, events) => _announce(events));
+    ref.listen(gameProvider.select((v) => v.goalsDone), (_, done) {
+      for (final (g, gems) in done) {
+        showToast(context, 'Goal beres: ${Goals.text(g)} · +$gems gem', accent: context.rig.cyan);
+      }
+    });
     final c = context.rig;
     final tab = ref.watch(navProvider);
     final Widget body = switch (tab) {
@@ -103,6 +111,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
       NavTab.missions => const JobsScreen(),
       // Global shows the Board until Stress Test arrives (M13).
       NavTab.global => const BoardScreen(),
+      NavTab.lab => const ResearchScreen(),
       _ => Center(
           child: Text(
             tab.label.toUpperCase(),
@@ -113,7 +122,11 @@ class _HomeShellState extends ConsumerState<HomeShell> with WidgetsBindingObserv
     return Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(bottom: false, child: body),
-      bottomNavigationBar: BottomNav(current: tab, onTap: _onTap),
+      bottomNavigationBar: BottomNav(
+        current: tab,
+        onTap: _onTap,
+        labReady: ref.watch(gameProvider.select((v) => labReady(v.s))),
+      ),
     );
   }
 }

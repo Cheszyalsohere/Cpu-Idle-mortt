@@ -6,7 +6,7 @@ import '../../core/models/game_state.dart';
 import '../../core/sim/simulator.dart';
 import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
-import 'common.dart';
+import 'rig_modals.dart';
 
 /// Billing row (34): boost button · BILLING $/tok · output tok/s (8.1). Chip-local data.
 class BillingRow extends ConsumerWidget {
@@ -22,7 +22,7 @@ class BillingRow extends ConsumerWidget {
     final boosts = BoostType.values.where(v.s.boostActive).length;
 
     final boost = GestureDetector(
-      onTap: () => showSoon(context, 'Boost'),
+      onTap: () => showBoostModal(context, ref),
       child: Container(
         height: 26 * sc,
         padding: EdgeInsets.symmetric(horizontal: 8 * sc),
