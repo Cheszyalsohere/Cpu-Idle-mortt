@@ -6,6 +6,8 @@ import '../../game/rig_frame.dart';
 import '../../game/rig_game.dart';
 import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
+import '../../core/models/upgrade.dart';
+import '../nav.dart';
 import 'common.dart';
 import 'rig_modals.dart';
 
@@ -24,6 +26,8 @@ class _RigViewState extends ConsumerState<RigView> {
     switch (t) {
       case ClusterTap(:final index):
         ref.read(gameProvider.notifier).selectCluster(index);
+      case SocketTap(:final npu):
+        ref.read(upgradeFocusProvider.notifier).state = npu ? UpgradeId.npu : UpgradeId.clusterSlot;
       case KamusTap(:final entryId):
         // Kamus Rig sheet arrives in M8.
         showToast(context, 'Kamus Rig · ${entryId.toUpperCase()}: Segera');

@@ -94,6 +94,9 @@ abstract final class Preview {
         UpgradeTab.npu => const [UpgradeId.npu],
       };
 
+  /// Tab that holds upgrade [id].
+  static UpgradeTab tabOf(UpgradeId id) => UpgradeTab.values.firstWhere((t) => tab(t).contains(id));
+
   /// NPU tab only shows once the chip has 4 clusters.
   static bool tabVisible(GameState s, int chip, UpgradeTab t) =>
       t != UpgradeTab.npu || s.chips[chip].clusters.length >= Balance.maxClusters;

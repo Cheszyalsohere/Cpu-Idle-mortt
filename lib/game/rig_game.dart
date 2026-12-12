@@ -26,6 +26,12 @@ class ClusterTap extends RigTap {
   final int index;
 }
 
+/// The dashed column right of the clusters: next cluster socket, or the NPU at 4/4.
+class SocketTap extends RigTap {
+  const SocketTap({required this.npu});
+  final bool npu;
+}
+
 class KamusTap extends RigTap {
   const KamusTap(this.entryId);
   final String entryId;
@@ -98,7 +104,7 @@ class RigGame extends FlameGame {
     for (var i = 0; i < n; i++) {
       if (l.clusterSlot(i, n).contains(pt) || l.bufferSlot(i, n).contains(pt)) return ClusterTap(i);
     }
-    if (l.clusterSlot(n, n).contains(pt)) return KamusTap(n >= 4 ? 'npu' : 'cluster');
+    if (l.clusterSlot(n, n).contains(pt)) return SocketTap(npu: n >= 4);
     final targets = <(Rect, String)>[
       (l.clock, 'clock'),
       (l.hbm, 'hbm'),

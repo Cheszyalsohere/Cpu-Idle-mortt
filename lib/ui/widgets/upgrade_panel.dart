@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/balance.dart';
 import '../../core/economy/format.dart';
 import '../../core/economy/preview.dart';
 import '../../core/models/upgrade.dart';
 import '../../core/sim/status.dart';
 import '../../state/game_controller.dart';
 import '../theme/tokens.dart';
+import '../nav.dart';
 import 'common.dart';
 
 /// Tab row (40) + horizontally scrolling upgrade cards (124) (8.1).
@@ -19,6 +21,33 @@ class UpgradePanel extends ConsumerStatefulWidget {
 
 class _UpgradePanelState extends ConsumerState<UpgradePanel> {
   UpgradeTab _tab = UpgradeTab.compute;
+  final _scroll = ScrollController();
+  UpgradeId? _flash;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Open the tab of [id] and scroll its card into view (tap on a rig socket).
+  void _focus(UpgradeId id, double cardW, double gap) {
+    final tab = Preview.tabOf(id);
+    setState(() {
+      _tab = tab;
+      _flash = id;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      final i = Preview.tab(tab).indexOf(id);
+      final to = (i * (cardW + gap)).clamp(0.0, _scroll.position.maxScrollExtent);
+      _scroll.animateTo(to, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+    Future<void>.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _flash = null);
+    });
+    ref.read(upgradeFocusProvider.notifier).state = null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +61,11 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
     final fixes = Status.fixes(v.status);
     final badged = fixes.where((id) => !Preview.of(v.s, v.s.activeChip, id).maxed).firstOrNull;
     final ids = Preview.tab(_tab);
+    // Three cards visible at once, as in the reference.
+    final cardW = (MediaQuery.sizeOf(context).width - 24 * sc - 2 * 8 * sc) / 3;
+    ref.listen(upgradeFocusProvider, (_, id) {
+      if (id != null) _focus(id, cardW, 8 * sc);
+    });
 
     return Column(
       children: [
@@ -67,19 +101,21 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
           ),
         ),
         SizedBox(
-          height: 124 * sc,
+          height: 132 * sc,
           child: ListView.separated(
+            controller: _scroll,
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.symmetric(horizontal: 12 * sc),
             itemCount: ids.length,
             separatorBuilder: (_, _) => SizedBox(width: 8 * sc),
             itemBuilder: (_, i) => SizedBox(
-              width: 177 * sc,
+              width: cardW,
               child: _UpgradeCard(
                 preview: Preview.of(v.s, v.s.activeChip, ids[i]),
                 cash: v.s.cash,
                 clusterTag: Upgrades.def(ids[i]).scope == UpgradeScope.cluster ? 'C${chip.selectedCluster + 1}' : null,
                 bottleneck: ids[i] == badged,
+                flash: ids[i] == _flash,
                 onBuy: () => ref.read(gameProvider.notifier).buy(ids[i]),
               ),
             ),
@@ -200,7 +236,7 @@ String unitLabel(PreviewUnit u, UpgradeId id) => switch (u) {
   PreviewUnit.count => switch (id) {
     UpgradeId.cores => 'core',
     UpgradeId.fan => 'kipas',
-    _ => 'cluster',
+    _ => 'cluster core',
   },
   PreviewUnit.ghz => 'GHz',
   PreviewUnit.celsius => 'limit suhu',
@@ -217,7 +253,11 @@ class _UpgradeCard extends StatelessWidget {
     required this.clusterTag,
     required this.bottleneck,
     required this.onBuy,
+    this.flash = false,
   });
+
+  /// Briefly highlighted after a tap on the rig socket.
+  final bool flash;
 
   final UpgradePreview preview;
   final double cash;
@@ -238,11 +278,14 @@ class _UpgradeCard extends StatelessWidget {
       children: [
         Container(
           margin: EdgeInsets.only(top: 8 * sc),
-          padding: EdgeInsets.fromLTRB(10 * sc, 10 * sc, 10 * sc, 8 * sc),
+          padding: EdgeInsets.fromLTRB(8 * sc, 9 * sc, 8 * sc, 8 * sc),
           decoration: BoxDecoration(
             color: c.cardBg,
             borderRadius: BorderRadius.circular(Tokens.rCard),
-            border: Border.all(color: bottleneck ? c.bottleneck : c.cardBorder, width: 1.5),
+            border: Border.all(
+              color: flash ? c.cyan : (bottleneck ? c.bottleneck : c.cardBorder),
+              width: flash ? 2 : 1.5,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,16 +307,24 @@ class _UpgradeCard extends StatelessWidget {
                     SizedBox(width: 5 * sc),
                   ],
                   Expanded(
-                    child: Text(
-                      upgradeName(p.id),
-                      style: Tokens.ui(size: 12 * sc, color: c.text, weight: FontWeight.w800, letterSpacing: 0.6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        p.id == UpgradeId.clusterSlot ? '+ CLUSTER' : upgradeName(p.id),
+                        style: Tokens.ui(size: 12 * sc, color: c.text, weight: FontWeight.w800, letterSpacing: 0.6),
+                      ),
                     ),
                   ),
-                  Text(
-                    'LV ${p.level}',
-                    style: Tokens.mono(size: 10 * sc, color: c.textMuted),
-                  ),
                 ],
+              ),
+              SizedBox(height: 2 * sc),
+              Text(
+                p.id == UpgradeId.clusterSlot
+                    ? 'PUNYA ${p.current.round()}/${Balance.maxClusters}'
+                    : 'LV ${p.level}${p.maxed ? ' · FULL' : ''}',
+                maxLines: 1,
+                style: Tokens.mono(size: 9.5 * sc, color: c.textMuted),
               ),
               const Spacer(),
               FittedBox(
@@ -302,6 +353,8 @@ class _UpgradeCard extends StatelessWidget {
               ),
               Text(
                 unitLabel(p.unit, p.id),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Tokens.ui(size: 10 * sc, color: c.textMuted),
               ),
               const Spacer(),
@@ -309,9 +362,10 @@ class _UpgradeCard extends StatelessWidget {
                 label: p.maxed
                     ? 'MAX'
                     : locked
-                    ? 'BUTUH 4 CLUSTER'
+                    ? '4 CLUSTER'
                     : Fmt.money(p.price),
                 enabled: canBuy,
+                height: 28,
                 onTap: onBuy,
               ),
             ],

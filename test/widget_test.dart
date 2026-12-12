@@ -141,4 +141,17 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('cluster card is visible on the rig without scrolling', (tester) async {
+    final container = await boot(tester);
+    expect(find.text('+ CLUSTER').hitTestable(), findsOneWidget);
+    expect(find.text('PUNYA 1/4'), findsOneWidget);
+    final g = container.read(gameProvider.notifier).raw..cash = 1000;
+    await tester.pump(const Duration(milliseconds: 200)); // next tick enables the button
+    await tester.tap(find.text(r'$500'));
+    await tester.pump();
+    expect(g.chips[0].clusters, hasLength(2));
+    expect(find.text('PUNYA 2/4'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
 }
