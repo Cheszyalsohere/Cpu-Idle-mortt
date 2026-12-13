@@ -9,21 +9,28 @@ import 'simulator.dart';
 enum RigStatus { balance, ingress, compute, memory, power, thermal, network, npu, queue, drops }
 
 abstract final class Status {
-  /// Raw status for one chip this tick. Priority: POWER > THERMAL > DROPS > MEMORY >
-  /// COMPUTE > NPU > ANTREAN > INGRESS (6.12).
+  /// Raw status for one chip this tick. Users always outnumber the rig (they follow it),
+  /// so this compares the rig's stages with each other, not with demand: a stage is the
+  /// problem only when it is clearly weaker than the rest. Otherwise BALANCE.
+  /// Priority: POWER > THERMAL > NETWORK > DROPS > MEMORY > COMPUTE > NPU > INGRESS (6.12).
   static RigStatus of(ChipSnapshot c) {
-    final b = c.bottleneck;
-    if (b == Bottleneck.power) return RigStatus.power;
-    if (b == Bottleneck.thermal) return RigStatus.thermal;
-    if (b == Bottleneck.network) return RigStatus.network;
-    if (c.rejectedQueue > 0) return RigStatus.drops;
-    return switch (b) {
-      Bottleneck.memory => RigStatus.memory,
-      Bottleneck.compute => RigStatus.compute,
-      Bottleneck.npu => RigStatus.npu,
-      Bottleneck.ingress => RigStatus.ingress,
-      _ => RigStatus.balance,
-    };
+    final cap = c.capacity;
+    const slack = Balance.statusSlack;
+    if (cap.powerFactor < 1) return RigStatus.power;
+    if (cap.thermalFactor < 1) return RigStatus.thermal;
+    if (cap.netTok < cap.clusterTokCap * slack) return RigStatus.network;
+    final serve = cap.serviceReq;
+    final uplink = cap.uplinkCap;
+    if (serve < uplink * slack) {
+      // Compute side is the weak one. Why?
+      if (cap.rawHbmTok < cap.rawComputeTok * slack) return RigStatus.memory;
+      if (cap.npuTok > 0 && cap.serviceTok >= cap.clusterTokCap + cap.npuTok - 1e-9 && c.npuTokUsed >= cap.npuTok * 0.99) {
+        return RigStatus.npu;
+      }
+      return serve < uplink * 0.5 && c.rejectedQueue > 0 ? RigStatus.drops : RigStatus.compute;
+    }
+    if (uplink < serve * slack) return RigStatus.ingress;
+    return RigStatus.balance;
   }
 
   /// [fixes] ordered for this chip: on a rack the tighter of NIC and Switch comes first.

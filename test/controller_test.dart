@@ -186,7 +186,7 @@ void main() {
 
     // Same check the controller runs, with the income target met.
     expect(Actions.startBuild(s, 1e9), isTrue);
-    expect(s.cash, closeTo(1e6 - 9000, 1e3));
+    expect(s.cash, closeTo(1e6 - Balance.spec(NodeType.n5).socketPrice, 1e3));
     expect(BuildStatus.socket(s, 1), SocketState.building);
     ctl().setActiveChip(1);
     expect(s.activeChip, 0, reason: 'cannot open a chip that is still building');

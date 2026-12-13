@@ -13,12 +13,13 @@ void main() {
   test('price = cost0 × growth^level on 7nm', () {
     final s = GameState.newGame();
     final c = s.chips[0];
-    expect(Costs.upgradeCost(c, UpgradeId.cores, s.research), 15);
-    expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), 30);
+    const m = Balance.upgradePriceMult;
+    expect(Costs.upgradeCost(c, UpgradeId.cores, s.research), closeTo(15 * m, 1e-9));
+    expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * m, 1e-9));
     c.uplinkLv = 3;
-    expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * math.pow(1.28, 3), 1e-9));
+    expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * m * math.pow(1.28, 3), 1e-9));
     c.selected.cores = 5; // level 3
-    expect(Costs.upgradeCost(c, UpgradeId.cores, s.research), closeTo(15 * math.pow(1.17, 3), 1e-9));
+    expect(Costs.upgradeCost(c, UpgradeId.cores, s.research), closeTo(15 * m * math.pow(1.17, 3), 1e-9));
   });
 
   test('price rises with every level bought', () {
@@ -36,7 +37,7 @@ void main() {
     final s = GameState.newGame();
     for (final n in NodeType.values) {
       final c = s.chips[n.index];
-      expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * Balance.spec(n).costMult, 1e-6));
+      expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * Balance.spec(n).costMult * Balance.upgradePriceMult, 1e-6));
       expect(Costs.isAvailable(c, UpgradeId.queue), isFalse, reason: 'Antrean is part of Uplink now');
     }
   });
@@ -45,8 +46,8 @@ void main() {
     final s = GameState.newGame();
     s.research.levels[ResearchId.computeDiscount] = 10; // -5%
     final c = s.chips[0];
-    expect(Costs.upgradeCost(c, UpgradeId.clock, s.research), closeTo(40 * 0.95, 1e-9));
-    expect(Costs.upgradeCost(c, UpgradeId.fan, s.research), 60);
+    expect(Costs.upgradeCost(c, UpgradeId.clock, s.research), closeTo(40 * 0.95 * Balance.upgradePriceMult, 1e-9));
+    expect(Costs.upgradeCost(c, UpgradeId.fan, s.research), closeTo(60 * Balance.upgradePriceMult, 1e-9));
   });
 
   test('MAX: 16 cores, 4 clusters; fans past 8 spin faster; NPU needs 4 clusters', () {
@@ -72,11 +73,12 @@ void main() {
   });
 
   test('cannot buy without cash; buying deducts the price', () {
-    final s = GameState.newGame()..cash = 10;
+    const price = 15 * Balance.upgradePriceMult;
+    final s = GameState.newGame()..cash = price - 0.5;
     expect(Actions.buyUpgrade(s, 0, UpgradeId.cores), isFalse);
-    s.cash = 20;
+    s.cash = price + 5;
     expect(Actions.buyUpgrade(s, 0, UpgradeId.cores), isTrue);
-    expect(s.cash, 5);
+    expect(s.cash, closeTo(5, 1e-9));
     expect(s.chips[0].selected.cores, 3);
   });
 

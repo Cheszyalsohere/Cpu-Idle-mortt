@@ -89,9 +89,9 @@ void main() {
     expect(Actions.canBuild(s, 1e9), isFalse, reason: '2nm jobs not done');
     s.chips[3].contractIndex = Balance.jobsPerChip;
     expect(Actions.canBuild(s, 1e6), isFalse, reason: 'income too low');
-    expect(Actions.canBuild(s, 1e8), isFalse, reason: 'cannot afford the socket');
-    s.cash = 3e10;
-    expect(Actions.startBuild(s, 1e8), isTrue);
+    expect(Actions.canBuild(s, Balance.spec(NodeType.gpu).unlockIncomePerMin), isFalse, reason: 'cannot afford the socket');
+    s.cash = Balance.spec(NodeType.gpu).socketPrice;
+    expect(Actions.startBuild(s, Balance.spec(NodeType.gpu).unlockIncomePerMin), isTrue);
     Simulator.step(s, 24 * 3600 + 1);
     expect(s.chips[gpu].unlocked, isTrue);
     final snap = Simulator.step(s, 1);

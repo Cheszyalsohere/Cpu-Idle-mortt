@@ -76,10 +76,14 @@ abstract final class Costs {
     return (1 - r.effect(id)).clamp(0.5, 1.0);
   }
 
-  /// Price of the next level: cost0 × growth^level × node costMult × research discount.
+  /// Price of the next level: cost0 × growth^level × node costMult × research discount × price mult.
   static double upgradeCost(ChipState c, UpgradeId id, ResearchState r) {
     final d = Upgrades.def(id);
-    return d.cost0 * math.pow(d.growth, level(c, id)) * c.spec.costMult * discount(r, d.discount);
+    return d.cost0 *
+        math.pow(d.growth, level(c, id)) *
+        c.spec.costMult *
+        discount(r, d.discount) *
+        Balance.upgradePriceMult;
   }
 
   static double researchCost(ResearchState r, ResearchId id) {

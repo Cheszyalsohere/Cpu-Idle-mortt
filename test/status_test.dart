@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:silicon_rise/core/balance.dart';
 import 'package:silicon_rise/core/economy/preview.dart';
 import 'package:silicon_rise/core/economy/shop.dart';
 import 'package:silicon_rise/core/models/cluster_state.dart';
@@ -30,7 +31,19 @@ void main() {
       expect(Status.of(Simulator.step(s, 0.1).forChip(0)!), RigStatus.power);
     });
 
-    test('debouncer holds a new status for 3 s before switching', () {
+    test('users bursting does not change the status; balanced stages read BALANCE', () {
+    final s = GameState.newGame();
+    s.chips[0]
+      ..clusters[0] = ClusterState(cores: 12, hbmLv: 3)
+      ..fanLv = 4;
+    final seen = <RigStatus>{};
+    for (var t = 0; t < 600; t++) {
+      seen.add(Status.of(Simulator.step(s, 1).forChip(0)!));
+    }
+    expect(seen, {RigStatus.balance}, reason: 'uplink 10 req/s vs compute ~10.3 req/s: within 20%');
+  });
+
+  test('debouncer holds a new status for 3 s before switching', () {
       final d = StatusDebouncer();
       expect(d.update(RigStatus.compute, 0.1), RigStatus.compute);
       for (var i = 0; i < 29; i++) {
@@ -53,7 +66,7 @@ void main() {
     final p = Preview.of(s, 0, UpgradeId.clock);
     expect(p.current, 1.0);
     expect(p.next, closeTo(1.05, 1e-9));
-    expect(p.price, 40);
+    expect(p.price, closeTo(40 * Balance.upgradePriceMult, 1e-9));
     expect(s.chips[0].selected.clockLv, 0);
     expect(s.cash, 50);
 

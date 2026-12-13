@@ -10,6 +10,8 @@ import 'package:silicon_rise/state/stress_controller.dart';
 import 'package:silicon_rise/core/models/prestige.dart';
 import 'package:silicon_rise/core/economy/prestige.dart';
 import 'package:silicon_rise/app.dart';
+import 'package:silicon_rise/core/balance.dart';
+import 'package:silicon_rise/core/economy/format.dart';
 import 'package:silicon_rise/core/models/cluster_state.dart';
 import 'package:silicon_rise/data/kamus.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
@@ -109,14 +111,15 @@ void main() {
     }
     expect(find.text('\$50'), findsWidgets);
 
-    await tester.tap(find.text('\$15'));
+    const price = 15 * Balance.upgradePriceMult;
+    await tester.tap(find.text(Fmt.money(price)).first);
     await tester.pump();
     final s = container.read(gameProvider).s;
-    expect(s.cash, 35);
+    expect(s.cash, closeTo(50 - price, 1e-9));
     expect(s.chips[0].selected.cores, 3);
 
     await tester.pump(const Duration(seconds: 1)); // a few ticks
-    expect(container.read(gameProvider).s.cash, greaterThan(35));
+    expect(container.read(gameProvider).s.cash, greaterThan(50 - price));
   });
 
   testWidgets('free shop gives gems and money', (tester) async {
@@ -401,7 +404,7 @@ void main() {
     expect(find.text('PUNYA 1/4'), findsOneWidget);
     final g = container.read(gameProvider.notifier).raw..cash = 1000;
     await tester.pump(const Duration(milliseconds: 200)); // next tick enables the button
-    await tester.tap(find.text(r'$500'));
+    await tester.tap(find.text(Fmt.money(500 * Balance.upgradePriceMult)));
     await tester.pump();
     expect(g.chips[0].clusters, hasLength(2));
     expect(find.text('PUNYA 2/4'), findsOneWidget);

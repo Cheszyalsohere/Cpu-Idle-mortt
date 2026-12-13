@@ -55,7 +55,8 @@ void main() {
         ..clusters[0] = ClusterState(cores: 16, clockLv: 0, hbmLv: 0)
         ..psuLv = 10
         ..fanLv = 6
-        ..fixedDemand = 12.5;
+        ..uplinkLv = 10
+        ..fixedDemand = 40;
       final snap = Simulator.step(s, 1).forChip(0)!;
       final st = Status.of(snap);
       expect(st, RigStatus.memory);

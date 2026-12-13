@@ -145,8 +145,8 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 60,
       jobBase: 1500,
-      unlockIncomePerMin: 1500,
-      socketPrice: 9000,
+      unlockIncomePerMin: 6500,
+      socketPrice: 40000,
       buildSeconds: 20 * 60,
     ),
     NodeType.n3: NodeSpec(
@@ -164,8 +164,8 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 180,
       jobBase: 30000,
-      unlockIncomePerMin: 90000,
-      socketPrice: 4e6,
+      unlockIncomePerMin: 130000,
+      socketPrice: 5e6,
       buildSeconds: 6 * 3600,
     ),
     NodeType.n2: NodeSpec(
@@ -183,8 +183,8 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 600,
       jobBase: 4e5,
-      unlockIncomePerMin: 3e6,
-      socketPrice: 2.5e8,
+      unlockIncomePerMin: 5e6,
+      socketPrice: 4e8,
       buildSeconds: 24 * 3600,
     ),
     NodeType.gpu: NodeSpec(
@@ -202,8 +202,8 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 0,
       jobBase: 1e7,
-      unlockIncomePerMin: 1e8,
-      socketPrice: 2e10,
+      unlockIncomePerMin: 1.6e8,
+      socketPrice: 3e10,
       buildSeconds: 24 * 3600,
     ),
     NodeType.rack: NodeSpec(
@@ -242,8 +242,8 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 0,
       jobBase: 1e8,
-      unlockIncomePerMin: 8e9,
-      socketPrice: 1e13,
+      unlockIncomePerMin: 1.8e10,
+      socketPrice: 2.5e13,
       buildSeconds: 3 * 86400,
       maxClusters: 8,
       maxCores: 8,
@@ -319,6 +319,9 @@ abstract final class Balance {
   /// Rushing a research or a chip build with gems: 1 gem per this many seconds left (min 1).
   static const rushSecondsPerGem = 300.0;
 
+  /// Every upgrade price is multiplied by this (all upgrades felt too expensive).
+  static const upgradePriceMult = 0.3;
+
   /// Asisten Rig quiz: gems per right answer.
   static const quizGems = 3;
 
@@ -375,6 +378,8 @@ abstract final class Balance {
   static const goalMaxGems = 40;
 
   // --- 6.12 status monitor ---
+  /// A stage is flagged only when it is below this share of the next stage (else BALANCE).
+  static const statusSlack = 0.8;
   static const statusHoldSeconds = 3.0;
 
   // --- 8.6 free shop ---
@@ -382,9 +387,9 @@ abstract final class Balance {
 
   /// Money packs: seconds of total income, with a floor.
   /// Money packs: seconds of total income. The last one is 100× the income per minute shown on top.
-  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0, 10000 * 60.0];
-  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4, 5e6];
-  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT', '10000× INCOME/MNT'];
+  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0, 10000 * 60.0, 0.0];
+  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4, 5e6, 1e14];
+  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT', '10000× INCOME/MNT', 'PAKET TETAP'];
 
   // --- save ---
   static const autosaveSeconds = 15.0;
