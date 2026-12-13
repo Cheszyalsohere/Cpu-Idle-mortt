@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/theme_controller.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'assistant_sheet.dart';
 import 'kamus_sheet.dart';
 
 /// Settings sheet (tap avatar): theme choice (CLAUDE.md 10.1).
@@ -82,6 +83,31 @@ class _SettingsSheet extends ConsumerWidget {
             SizedBox(height: 18 * sc),
             const Caps('BELAJAR'),
             SizedBox(height: 8 * sc),
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.of(context).pop();
+                  showAssistantSheet(context, ref);
+                },
+                child: Container(
+                  height: 42 * sc,
+                  margin: EdgeInsets.only(bottom: 8 * sc),
+                  padding: EdgeInsets.symmetric(horizontal: 12 * sc),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8 * sc),
+                    border: Border.all(color: c.cyan, width: 1.5),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.smart_toy_outlined, size: 16 * sc, color: c.cyan),
+                    SizedBox(width: 8 * sc),
+                    Text('ASISTEN RIG', style: Tokens.mono(size: 12 * sc, color: c.cyan, weight: FontWeight.w700)),
+                    const Spacer(),
+                    Text('cek rig & kuis', style: Tokens.ui(size: 11 * sc, color: c.textMuted)),
+                  ]),
+                ),
+              ),
+            ),
             Semantics(
               button: true,
               child: GestureDetector(

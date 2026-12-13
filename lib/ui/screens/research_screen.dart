@@ -11,6 +11,7 @@ import '../../core/models/research.dart';
 import '../../state/game_controller.dart';
 import '../nav.dart';
 import '../theme/tokens.dart';
+import '../widgets/build_panel.dart';
 import '../widgets/common.dart';
 import '../widgets/screen_header.dart';
 import 'model_lab.dart';
@@ -275,6 +276,14 @@ class _Slot extends ConsumerWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(value: frac, minHeight: 4 * sc, color: c.hbm, backgroundColor: c.divider),
+          ),
+          SizedBox(height: 6 * sc),
+          Align(
+            alignment: Alignment.centerRight,
+            child: RushButton(
+              seconds: a.remainingSeconds,
+              onTap: () => ref.read(gameProvider.notifier).rushResearch(a.id),
+            ),
           ),
         ]),
       );

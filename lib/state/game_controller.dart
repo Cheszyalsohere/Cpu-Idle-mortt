@@ -255,6 +255,20 @@ class GameController extends Notifier<GameView> {
     return ok;
   }
 
+  /// Finish a running research now with gems (it completes on the next tick).
+  bool rushResearch(ResearchId id) {
+    final ok = Actions.rushResearch(_s, id);
+    if (ok) _changed();
+    return ok;
+  }
+
+  /// Finish the chip build now with gems.
+  bool rushBuild() {
+    final ok = Actions.rushBuild(_s);
+    if (ok) _changed();
+    return ok;
+  }
+
   // --- bug bounty (6.11) ---
 
   /// The bug icon was tapped: it disappears and the bounty is fixed at today's income.
@@ -300,6 +314,12 @@ class GameController extends Notifier<GameView> {
     final v = Shop.claimMoney(_s, i, state.incomePerSec);
     _changed();
     return v;
+  }
+
+  /// Asisten Rig quiz: a right answer pays [Balance.quizGems].
+  void quizReward() {
+    _s.gems += Balance.quizGems;
+    _changed();
   }
 
   int claimGems(int i) {

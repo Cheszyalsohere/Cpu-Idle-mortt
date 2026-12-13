@@ -316,6 +316,12 @@ abstract final class Balance {
   /// Seconds for the chip temperature to close ~63% of the gap to its target.
   static const tempTau = 8.0;
 
+  /// Rushing a research or a chip build with gems: 1 gem per this many seconds left (min 1).
+  static const rushSecondsPerGem = 300.0;
+
+  /// Asisten Rig quiz: gems per right answer.
+  static const quizGems = 3;
+
   static const queueBase = 8;
   /// Uplink and Antrean are one upgrade: every Uplink level also adds this many queue slots.
   static const queueStep = 1;

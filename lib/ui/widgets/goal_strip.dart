@@ -7,6 +7,7 @@ import '../../core/sim/status.dart';
 import '../../state/game_controller.dart';
 import '../nav.dart';
 import '../theme/tokens.dart';
+import 'assistant_sheet.dart';
 import 'common.dart';
 import 'kamus_sheet.dart';
 
@@ -102,6 +103,8 @@ class GoalStrip extends ConsumerWidget {
               ),
             ),
           ),
+          SizedBox(width: 8 * sc),
+          const AssistantButton(),
           SizedBox(width: 10 * sc),
           Expanded(
             child: Container(

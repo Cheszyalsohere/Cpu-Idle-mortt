@@ -123,6 +123,34 @@ abstract final class Actions {
     return true;
   }
 
+  // --- rush with gems ---
+
+  /// Gems to finish a timer with [seconds] left right away.
+  static int rushCost(double seconds) =>
+      seconds <= 0 ? 0 : math.max(1, (seconds / Balance.rushSecondsPerGem).ceil());
+
+  /// Finish research [id] now; it completes on the next step (normal event + effect).
+  static bool rushResearch(GameState s, ResearchId id) {
+    final a = s.research.active.where((a) => a.id == id).firstOrNull;
+    if (a == null) return false;
+    final cost = rushCost(a.remainingSeconds);
+    if (s.gems < cost) return false;
+    s.gems -= cost;
+    a.remainingSeconds = 0;
+    return true;
+  }
+
+  /// Finish the chip build now.
+  static bool rushBuild(GameState s) {
+    final b = s.building;
+    if (b == null) return false;
+    final cost = rushCost(b.remainingSeconds);
+    if (s.gems < cost) return false;
+    s.gems -= cost;
+    b.remainingSeconds = 0;
+    return true;
+  }
+
   // --- boosts (6.14) ---
 
   static void addBoost(GameState s, BoostType t) {

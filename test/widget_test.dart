@@ -11,6 +11,7 @@ import 'package:silicon_rise/core/models/prestige.dart';
 import 'package:silicon_rise/core/economy/prestige.dart';
 import 'package:silicon_rise/app.dart';
 import 'package:silicon_rise/core/models/cluster_state.dart';
+import 'package:silicon_rise/data/kamus.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
 import 'package:silicon_rise/game/rig_game.dart';
 import 'package:silicon_rise/state/game_controller.dart';
@@ -43,6 +44,45 @@ void main() {
     expect(find.text('BUG KETEMU'), findsNothing);
     expect(container.read(gameProvider).s.cash, greaterThanOrEqualTo(before + 500));
     await tester.pump(const Duration(seconds: 3)); // let the toast finish
+  });
+
+  testWidgets('asisten rig: opens from the goal strip, explains the rig, quiz pays gems', (tester) async {
+    final container = await boot(tester);
+    Future<void> settle(Finder f) async {
+      for (var i = 0; i < 8 && f.evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    // Load the Kamus with real IO first (rootBundle caches the future across tests).
+    await tester.runAsync(() => container.read(kamusProvider.future));
+    await tester.tap(find.bySemanticsLabel('Asisten Rig'));
+    await settle(find.text('ASISTEN RIG'));
+    expect(find.text('ASISTEN RIG'), findsOneWidget);
+    await settle(find.text('BACA KAMUS'));
+    expect(find.text('BACA KAMUS'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500)); // sheet slide-in
+
+    await tester.tap(find.text('KUIS'));
+    await settle(find.text('KOMPONEN APA INI?'));
+    expect(find.text('KOMPONEN APA INI?'), findsOneWidget);
+    final gems0 = container.read(gameProvider).s.gems;
+    var paid = false;
+    for (var round = 0; round < 15 && !paid; round++) {
+      final opt = find.byKey(ValueKey('quiz-opt-${round % 3}'));
+      await tester.tap(opt);
+      await tester.pump(const Duration(milliseconds: 200));
+      paid = container.read(gameProvider).s.gems > gems0;
+      if (!paid) {
+        expect(find.textContaining('Salah'), findsOneWidget);
+        await tester.tap(find.text('SOAL BERIKUTNYA'));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+    expect(paid, isTrue, reason: 'a right answer pays gems');
+    expect(find.textContaining('Bener'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('status chip tap jumps to the tab of the upgrade that fixes it', (tester) async {
