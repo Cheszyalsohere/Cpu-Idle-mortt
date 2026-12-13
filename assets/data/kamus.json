@@ -4,10 +4,10 @@
   "group": "ingress",
   "name": "Users",
   "riskLabel": "KALAU DIABAIKAN",
-  "game": "Sumber semua request. Tiap user ngirim request ke rig lu tiap detik, dan tiap request yang selesai = duit.",
+  "game": "Sumber semua request. Jumlah user ngikutin kemampuan rig lu: makin kuat rig, makin banyak yang datang. Angkanya naik-turun acak, kadang lonjakan dateng mendadak, dan jarang sepi.",
   "real": "Klien (aplikasi, browser, aplikasi lain) yang manggil server atau API lu. Trafik makin ramai, potensi pendapatan makin besar, tapi beban server juga naik.",
-  "risk": "Jumlah user cuma naik lewat kontrak dan riset. Kalau mandek, income mentok walaupun core lu banyak yang nganggur.",
-  "tip": "Kalau cluster sering nganggur tapi antrean kosong, berarti masalahnya kurang user, bukan kurang core."
+  "risk": "User selalu lebih banyak dari yang sanggup lu layani, jadi selalu ada yang ditolak. Kalau nggak di-upgrade, sebagian besar duit dari mereka hilang.",
+  "tip": "Lonjakan cuma sebentar. Antrean (lewat Uplink) bantu nahan sebagian request waktu lonjakan dateng."
  },
  {
   "id": "uplink",
@@ -157,20 +157,20 @@
   "group": "thermal",
   "name": "Fan",
   "riskLabel": "KALAU NGGAK DI-UPGRADE",
-  "game": "Membuang panas keluar rig. Maksimal 8 kipas.",
+  "game": "Membuang panas keluar rig, jadi suhu turun. Sampai 8 kipas tiap upgrade nambah satu kipas (+25% pendingin). Setelah 8 kipas, tiap upgrade bikin kipasnya lebih kencang (+10%), tanpa batas.",
   "real": "Kipas mengalirkan udara lewat heatsink. Makin besar aliran udaranya, makin cepat panas pindah dari chip ke udara.",
   "risk": "Suhu naik sampai limit → throttle → kecepatan anjlok.",
-  "tip": "Upgrade termurah di cabang Thermal. Ambil duluan."
+  "tip": "Satu-satunya cara nurunin suhu. Kalau mepet limit, ini prioritas."
  },
  {
   "id": "radiator",
   "group": "thermal",
   "name": "Radiator",
-  "riskLabel": "KALAU NGGAK DI-UPGRADE",
-  "game": "Menaikkan batas suhu sebelum chip throttle.",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Garis-garis magenta HEAT OUT di kanan atas rig nunjukin panas yang lagi dibuang. Makin panas chip, makin terang. Ini tampilan aja, nggak di-upgrade. Limit suhu tiap chip tetap (7nm 83°).",
   "real": "Radiator adalah sirip luas buat melepas panas cairan pendingin ke udara. CPU sungguhan otomatis nurunin clock (thermal throttling) kalau mendekati suhu maksimumnya, biasanya sekitar 95–100°C, biar chipnya nggak rusak.",
-  "risk": "Chip sering throttle. Semua upgrade Compute lu jadi nggak maksimal.",
-  "tip": "Lihat suhu di pojok kanan bawah rig. Kalau mepet limit, ini prioritas."
+  "risk": "Kalau suhu nyentuh limit, chip throttle dan kecepatannya anjlok.",
+  "tip": "Buat buang panas lebih banyak, upgrade Fan."
  },
  {
   "id": "liquid",
@@ -217,7 +217,7 @@
   "group": "konsep",
   "name": "Kontrak",
   "riskLabel": "KALAU DIABAIKAN",
-  "game": "Target jumlah request terlayani dari klien. Selesai = bonus, user nambah, dan setelah 10/10 (plus target income) chip baru bisa di-build.",
+  "game": "Target jumlah request terlayani dari klien. Selesai = bonus uang dan perk permanen. Setelah 10/10 (plus target income) chip baru bisa di-build.",
   "real": "Mirip SLA (Service Level Agreement): klien bayar kalau layanan lu sanggup menangani volume tertentu dengan andal.",
   "risk": "Socket node berikutnya nggak bakal kebuka.",
   "tip": "Request yang ditolak nggak dihitung ke kontrak. Benerin antrean dulu."

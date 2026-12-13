@@ -46,7 +46,8 @@ abstract final class Costs {
         UpgradeId.nic || UpgradeId.netSwitch => c.node.hasNetwork,
         UpgradeId.npu => !c.node.isLocation,
         UpgradeId.queue => false, // merged into Uplink
-        UpgradeId.fan || UpgradeId.radiator => !c.node.isHall,
+        UpgradeId.radiator => false, // gone: the temperature limit is fixed per chip
+        UpgradeId.fan => !c.node.isHall,
         UpgradeId.chiller || UpgradeId.solar || UpgradeId.battery => c.node.isHall,
         _ => true,
       };

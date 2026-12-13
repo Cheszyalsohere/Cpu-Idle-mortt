@@ -153,7 +153,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                       icon: Icons.payments_outlined,
                       color: c.money,
                       big: Fmt.money(Shop.moneyPackValue(i, v.incomePerSec)),
-                      label: '${_packLabel(Balance.shopMoneySeconds[i])} INCOME',
+                      label: Balance.shopMoneyLabels[i],
                       onTap: () {
                         final got = ctl.claimMoney(i);
                         showToast(context, '+${Fmt.money(got)}', accent: c.money);
@@ -168,9 +168,6 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
     );
   }
 }
-
-String _packLabel(double seconds) =>
-    seconds < 3600 ? '${(seconds / 60).round()} MNT' : '${(seconds / 3600).round()} JAM';
 
 class _Section extends StatelessWidget {
   const _Section({super.key, required this.title, required this.children});

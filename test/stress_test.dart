@@ -67,8 +67,7 @@ void main() {
       (UpgradeId.uplink, 0, 4),
     ],
     'psu_seret': [
-      (UpgradeId.fan, 0, 6),
-      (UpgradeId.radiator, 0, 2),
+      (UpgradeId.fan, 0, 8),
       (UpgradeId.clusterSlot, 0, 1),
       (UpgradeId.cores, 0, 12),
       (UpgradeId.cores, 1, 11),
@@ -76,11 +75,10 @@ void main() {
       (UpgradeId.memory, 1, 2),
       (UpgradeId.uplink, 0, 7),
     ],
-    'tanpa_kipas': [(UpgradeId.radiator, 0, 2), (UpgradeId.memory, 0, 3), (UpgradeId.cores, 0, 8), (UpgradeId.uplink, 0, 2)],
+    'tanpa_kipas': [(UpgradeId.memory, 0, 2), (UpgradeId.cores, 0, 6)],
     'lonjakan_trafik': [
       (UpgradeId.psu, 0, 3),
-      (UpgradeId.fan, 0, 2),
-      (UpgradeId.radiator, 0, 4),
+      (UpgradeId.fan, 0, 5),
       (UpgradeId.cores, 0, 6),
       (UpgradeId.cores, 1, 6),
       (UpgradeId.memory, 0, 4),
@@ -88,8 +86,7 @@ void main() {
       (UpgradeId.uplink, 0, 4),
     ],
     'satu_cluster': [
-      (UpgradeId.fan, 0, 6),
-      (UpgradeId.radiator, 0, 5),
+      (UpgradeId.fan, 0, 9),
       (UpgradeId.psu, 0, 4),
       (UpgradeId.cores, 0, 14),
       (UpgradeId.memory, 0, 6),
@@ -120,9 +117,11 @@ void main() {
 
   test('throttling fails a no-throttle scenario at once', () {
     final r = StressRun(sc('tanpa_kipas'));
-    for (var i = 0; i < 12; i++) {
-      r.buy(UpgradeId.cores);
+    for (var i = 0; i < 10; i++) {
+      expect(r.buy(UpgradeId.cores), isTrue);
     }
+    expect(r.buy(UpgradeId.clock), isTrue);
+    expect(r.buy(UpgradeId.clock), isTrue);
     r.step(0.5);
     r.step(0.5);
     expect(r.result?.won, isFalse);

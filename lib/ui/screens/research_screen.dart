@@ -43,7 +43,7 @@ abstract final class ResearchText {
         ResearchId.computeDiscount => 'harga Cores + Clock',
         ResearchId.heatsinkDesign => 'cooling',
         ResearchId.undervolting => 'watt per core',
-        ResearchId.thermalDiscount => 'harga Fan + Radiator + PSU',
+        ResearchId.thermalDiscount => 'harga Fan + PSU',
         ResearchId.admissionControl => 'uplink',
         ResearchId.promptCache => 'nilai per token',
         ResearchId.ingressDiscount => 'harga Uplink + Memory + Queue',

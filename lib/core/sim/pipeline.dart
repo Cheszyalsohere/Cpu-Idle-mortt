@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import '../balance.dart';
 import 'daylight.dart';
+import 'traffic.dart';
 import '../models/chip_state.dart';
 import '../models/cluster_state.dart';
 import '../models/game_state.dart';
@@ -92,10 +93,14 @@ class ChipCapacity {
 abstract final class Pipeline {
   static double clockGHz(ChipState c, int clockLv) => Balance.clockBaseGHz + c.spec.clockStep * clockLv;
 
-  static double demand(ChipState c) =>
-      c.spec.baseDemand *
-      math.pow(Balance.demandGrowthPerJob, c.contractIndex.clamp(0, Balance.jobsPerChip)) *
-      c.demandMult;
+  /// Users (req/s): follow the rig's own capacity [rigReq] × ratio, never below the node's base,
+  /// times waves and bursts on the sim clock. Jobs no longer raise them.
+  static double demandFor(ChipState c, double rigReq, double clockMs, int seed) {
+    final fixed = c.fixedDemand;
+    if (fixed != null) return fixed * c.demandMult;
+    final mean = math.max(c.spec.baseDemand, rigReq * Balance.demandRatio);
+    return mean * Traffic.mult(clockMs / 1000, seed) * c.demandMult;
+  }
 
   static double uplinkCap(ChipState c, ResearchState r, [double crew = 1]) =>
       c.spec.uplinkBase *
@@ -107,8 +112,13 @@ abstract final class Pipeline {
 
   static int fanCount(ChipState c) => math.min(Balance.baseFans + c.fanLv, Balance.maxFans);
 
+  /// Fan cooling multiplier: +25% per fan up to 8, then ×1.10 per extra level (faster fans).
+  static double fanMult(ChipState c) =>
+      (1 + Balance.coolingPerFan * fanCount(c)) *
+      math.pow(Balance.fanSpeedGrowth, math.max(0, Balance.baseFans + c.fanLv - Balance.maxFans));
+
   static double tempLimit(ChipState c) =>
-      c.spec.tempLimit + (c.node.isHall ? 0 : Balance.radiatorStep * c.radiatorLv);
+      c.spec.tempLimit;
 
   static double npuTok(ChipState c) => c.npuLv <= 0 ? 0 : c.spec.npuBase * math.pow(Balance.npuGrowth, c.npuLv - 1);
 
@@ -201,7 +211,7 @@ abstract final class Pipeline {
             (1 + r.effect(ResearchId.heatsinkDesign)) *
             crew(CrewSlot.cooling)
         : spec.coolBase *
-            (1 + Balance.coolingPerFan * fans) *
+            fanMult(c) *
             (1 + r.effect(ResearchId.heatsinkDesign)) *
             crew(CrewSlot.cooling);
     final temp = Balance.tempBase + (drawn / coolingCap) * Balance.tempScale;
@@ -215,9 +225,13 @@ abstract final class Pipeline {
         npu <= 0 ? clusterTokCap : math.min(clusterTokCap / (1 - Balance.aiShare), clusterTokCap + npu);
     final net = netTok(c, s);
     final serviceTok = math.min(computeServe, net);
+    // Users scale with what the rig could serve at full power and cool (no brownout/throttle).
+    final rawTok = clusters.fold(0.0, (a, cl) => a + cl.tok);
+    final rawServe = math.min(npu <= 0 ? rawTok : math.min(rawTok / (1 - Balance.aiShare), rawTok + npu), net);
+    final users = demandFor(c, rawServe / spec.tokPerReq, s.clockMs, ci);
 
     return ChipCapacity(
-      demand: demand(c),
+      demand: users,
       uplinkCap: uplinkCap(c, r, crew(CrewSlot.uplink)),
       tokPerReq: spec.tokPerReq,
       clusters: clusters,

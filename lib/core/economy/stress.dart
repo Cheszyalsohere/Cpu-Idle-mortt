@@ -7,7 +7,6 @@ import '../balance.dart';
 import '../models/game_state.dart';
 import '../models/stress.dart';
 import '../models/upgrade.dart';
-import '../sim/pipeline.dart';
 import '../sim/simulator.dart';
 import 'actions.dart';
 import 'costs.dart';
@@ -32,9 +31,10 @@ class StressRun {
     s.chips[chip] = scenario.buildChip();
     s.activeChip = chip;
     s.cash = scenario.budget;
-    final raw = Pipeline.demand(s.chips[chip]);
-    _baseMult = scenario.demand > 0 && raw > 0 ? scenario.demand / raw : 1;
-    s.chips[chip].demandMult = _baseMult;
+    final c0 = s.chips[chip];
+    if (scenario.demand > 0) c0.fixedDemand = scenario.demand;
+    _baseMult = 1;
+    c0.demandMult = _baseMult;
     last = Simulator.step(s, 0.001).forChip(chip);
   }
 

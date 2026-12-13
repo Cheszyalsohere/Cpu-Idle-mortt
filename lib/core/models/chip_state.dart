@@ -68,6 +68,9 @@ class ChipState {
   /// Extra demand factor (Stress Test surges only; not saved).
   double demandMult = 1;
 
+  /// Stress Test sandbox: users fixed at this req/s (× demandMult) instead of following the rig. Not saved.
+  double? fixedDemand;
+
   NodeSpec get spec => Balance.spec(node);
   int get clusterSlotLv => clusters.length - 1;
   bool get jobsDone => contractIndex >= Balance.jobsPerChip;
@@ -133,8 +136,8 @@ class ChipState {
       selectedCluster: i('selectedCluster'),
       uplinkLv: i('uplinkLv'),
       queueLv: i('queueLv'),
-      fanLv: i('fanLv'),
-      radiatorLv: i('radiatorLv'),
+      fanLv: i('fanLv') + i('radiatorLv'),
+      radiatorLv: 0, // Radiator is gone: its levels moved to Fan
       psuLv: i('psuLv'),
       npuLv: i('npuLv'),
       vramLv: i('vramLv'),

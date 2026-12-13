@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:silicon_rise/core/balance.dart';
 import 'package:silicon_rise/core/models/cluster_state.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
 import 'package:silicon_rise/core/models/research.dart';
 import 'package:silicon_rise/core/sim/pipeline.dart';
+import 'package:silicon_rise/core/sim/traffic.dart';
 import 'package:silicon_rise/core/sim/simulator.dart';
 
 import 'helpers.dart';
@@ -12,6 +15,7 @@ void main() {
   group('pipeline capacities', () {
     test('fresh 7nm chip numbers match the formulas', () {
       final s = GameState.newGame();
+      s.chips[0].fixedDemand = 8;
       final cap = Pipeline.capacity(s.chips[0], s, throttled: false);
       expect(cap.demand, 8);
       expect(cap.uplinkCap, 10);
@@ -28,7 +32,7 @@ void main() {
     test('memory-bound: HBM below compute caps the cluster', () {
       final s = GameState.newGame();
       s.chips[0].clusters[0] = ClusterState(cores: 16, clockLv: 0, hbmLv: 0);
-      s.chips[0].contractIndex = 2; // demand 12.5 > what 60 tok/s can serve
+      s.chips[0].fixedDemand = 12.5; // more than what 60 tok/s can serve
       final cap = Pipeline.capacity(s.chips[0], s, throttled: false);
       expect(cap.clusters.single.computeTok, 96);
       expect(cap.clusters.single.tok, 60);
@@ -38,7 +42,7 @@ void main() {
     test('PSU brownout scales compute by psuCap / watts', () {
       final s = GameState.newGame();
       s.chips[0].clusters[0] = ClusterState(cores: 16, clockLv: 10, hbmLv: 20);
-      s.chips[0].contractIndex = 2;
+      s.chips[0].fixedDemand = 12.5;
       final cap = Pipeline.capacity(s.chips[0], s, throttled: false);
       // 16 cores * 60 W * 1.5^2 = 2160 W > 1000 W
       expect(cap.watts, closeTo(2160, 1e-6));
@@ -50,7 +54,7 @@ void main() {
     test('ingress bottleneck when uplink is the tightest stage', () {
       final s = GameState.newGame();
       final c = s.chips[0];
-      c.contractIndex = 6; // demand 8 * 1.25^6 ≈ 30.5 > uplink 10
+      c.fixedDemand = 30.5; // > uplink 10
       c.clusters[0] = ClusterState(cores: 16, clockLv: 4, hbmLv: 10);
       c.psuLv = 10;
       c.fanLv = 6;
@@ -63,6 +67,7 @@ void main() {
       final s = GameState.newGame();
       final c = s.chips[0];
       c.clusters[0] = ClusterState(cores: 12, clockLv: 0, hbmLv: 3);
+      c.fixedDemand = 8;
       final cap = Pipeline.capacity(c, s, throttled: false);
       expect(cap.demand, lessThanOrEqualTo(cap.uplinkCap));
       expect(cap.demand, lessThanOrEqualTo(cap.serviceReq));
@@ -102,22 +107,17 @@ void main() {
       final c = s.chips[0];
       c.psuLv = 20; // plenty of power so watts are not capped
       c.clusters[0] = ClusterState(cores: 16, clockLv: 6, hbmLv: 30);
-      // 16 * 60 * 1.3^2 = 1622.4 W; cooling 400 * 1.5 = 600 → 30 + 2.704*40 = 138°
+      // 16 * 60 * 1.3^2 = 1622.4 W; cooling 520 * 1.5 = 780 → 30 + 2.08*40 = 113°
       Simulator.step(s, 0.1);
       expect(c.throttled, isTrue);
 
-      // Cool to just under the limit (83) but above 75: stays throttled.
-      c.fanLv = 6; // cooling 400 * 3 = 1200 → 30 + 1.352*40 = 84.08 (still >= 83)
+      c.fanLv = 3; // 5 fans: 520 * 2.25 = 1170 → 85.5° (still >= 83)
       Simulator.step(s, 0.1);
       expect(c.throttled, isTrue);
-      c.radiatorLv = 1; // limit 86 → 84.08 is under 86 but above 78
+      c.fanLv = 4; // 6 fans: 1300 → 79.9°, under 83 but not under 75
       Simulator.step(s, 0.1);
       expect(c.throttled, isTrue, reason: 'hysteresis keeps it throttled');
-
-      c.radiatorLv = 3; // limit 92, exit below 84 → 84.08 still not below
-      Simulator.step(s, 0.1);
-      expect(c.throttled, isTrue);
-      c.radiatorLv = 4; // limit 95, exit below 87 → leaves throttle
+      c.fanLv = 6; // 8 fans: 1560 → 71.6° < 75 → leaves throttle
       Simulator.step(s, 0.1);
       expect(c.throttled, isFalse);
     });
@@ -142,7 +142,7 @@ void main() {
   group('queue', () {
     test('fills when service < admitted, then rejects', () {
       final s = GameState.newGame(); // 8 req/s admitted, ~1.71 req/s served
-      final c = s.chips[0];
+      final c = s.chips[0]..fixedDemand = 8;
       var snap = Simulator.step(s, 1.0).forChip(0)!;
       expect(snap.rejectedQueue, 0);
       expect(c.queueFill, greaterThan(0));
@@ -182,16 +182,18 @@ void main() {
       expect(boosted.incomePerSec, closeTo(boosted.servedTok * billing * 2, 1e-9));
     });
 
-    test('job completes, pays a bonus, raises demand and grants perks', () {
+    test('job completes, pays a bonus and grants perks (users do not depend on jobs)', () {
       final s = midGame7nm();
       final c = s.chips[0];
       c.contractIndex = 0;
       c.contractProgress = Balance.spec(c.node).jobBase - 0.1;
-      final demand0 = Pipeline.demand(c);
+      final t0 = s.clockMs;
+      final demand0 = Pipeline.capacity(c, s, throttled: false).demand;
       final snap = Simulator.step(s, 1);
       expect(c.contractIndex, 1);
       expect(snap.events.single.type, SimEventType.jobDone);
-      expect(Pipeline.demand(c), closeTo(demand0 * Balance.demandGrowthPerJob, 1e-9));
+      s.clockMs = t0; // same moment in the traffic pattern
+      expect(Pipeline.capacity(c, s, throttled: false).demand, closeTo(demand0, 1e-9));
       expect(Simulator.billingPerTok(s, 0), closeTo(Balance.spec(c.node).billingPerTok * 1.10, 1e-12)); // pay +10%
     });
 
@@ -247,6 +249,51 @@ void main() {
       expect(s.boostRemaining[BoostType.jobs], 2);
       Simulator.step(s, 3);
       expect(s.boostActive(BoostType.jobs), isFalse);
+    });
+  });
+
+  group('users follow the rig', () {
+    test('mean users = max(base, rig req/s × ratio); more rig → more users', () {
+      final s = GameState.newGame();
+      final c = s.chips[0];
+      double avgUsers() {
+        var sum = 0.0;
+        for (var t = 0; t < 3600; t += 5) {
+          s.clockMs = t * 1000.0;
+          sum += Pipeline.capacity(c, s, throttled: false).demand;
+        }
+        return sum / (3600 / 5);
+      }
+
+      final small = avgUsers();
+      expect(small, closeTo(Balance.spec(c.node).baseDemand, Balance.spec(c.node).baseDemand * 0.15));
+      c.clusters[0] = ClusterState(cores: 16, clockLv: 10, hbmLv: 20);
+      c.psuLv = 10;
+      final big = avgUsers();
+      final rig = Pipeline.capacity(c, s, throttled: false).clusterTokCap / 7;
+      expect(big, greaterThan(small * 2));
+      expect(big / rig, closeTo(Balance.demandRatio, 0.25), reason: 'about ratio × rig');
+      // Jobs do not change it.
+      c.contractIndex = 6;
+      expect(avgUsers(), closeTo(big, big * 1e-9));
+    });
+
+    test('traffic: waves, sudden bursts, rarely quiet; deterministic', () {
+      var bursts = 0, quiet = 0, n = 0;
+      var maxJump = 0.0;
+      var prev = Traffic.mult(0, 0);
+      for (var t = 1.0; t < 6 * 3600; t += 1) {
+        final m = Traffic.mult(t, 0);
+        if (m > 1.6) bursts++;
+        if (m < 0.7) quiet++;
+        maxJump = math.max(maxJump, m - prev);
+        prev = m;
+        n++;
+      }
+      expect(bursts / n, greaterThan(0.03), reason: 'bursts happen');
+      expect(quiet / n, lessThan(0.08), reason: 'rarely quiet');
+      expect(maxJump, greaterThan(0.5), reason: 'a burst hits at once');
+      expect(Traffic.mult(1234.5, 2), Traffic.mult(1234.5, 2));
     });
   });
 }

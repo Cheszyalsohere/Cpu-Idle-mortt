@@ -11,6 +11,7 @@ void main() {
   group('status monitor', () {
     test('fresh rig: queue overflows → DROPS, then BALANCE once compute fits', () {
       final s = GameState.newGame();
+      s.chips[0].fixedDemand = 8;
       for (var i = 0; i < 10; i++) {
         Simulator.step(s, 1);
       }
@@ -25,7 +26,7 @@ void main() {
       final s = GameState.newGame();
       s.chips[0]
         ..clusters[0] = ClusterState(cores: 16, clockLv: 10, hbmLv: 20)
-        ..contractIndex = 2;
+        ..fixedDemand = 12.5;
       expect(Status.of(Simulator.step(s, 0.1).forChip(0)!), RigStatus.power);
     });
 
@@ -66,6 +67,7 @@ void main() {
     final s = GameState.newGame();
     expect(Shop.moneyPackValue(0, 0), 1000);
     expect(Shop.moneyPackValue(1, 100), 360000);
+    expect(Shop.moneyPackValue(3, 100), 100 * (100 * 60), reason: '100× income per minute');
     Shop.claimMoney(s, 0, 0);
     expect(s.cash, 1050);
     Shop.claimGems(s, 2);

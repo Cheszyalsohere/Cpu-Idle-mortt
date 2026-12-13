@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:silicon_rise/core/balance.dart';
+import 'package:silicon_rise/core/sim/pipeline.dart';
 import 'package:silicon_rise/core/economy/actions.dart';
 import 'package:silicon_rise/core/economy/costs.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
@@ -48,15 +49,19 @@ void main() {
     expect(Costs.upgradeCost(c, UpgradeId.fan, s.research), 60);
   });
 
-  test('MAX: 16 cores, 8 fans, 4 clusters; NPU needs 4 clusters', () {
+  test('MAX: 16 cores, 4 clusters; fans past 8 spin faster; NPU needs 4 clusters', () {
     final s = GameState.newGame()..cash = 1e12;
     final c = s.chips[0];
     while (Actions.buyUpgrade(s, 0, UpgradeId.cores)) {}
     expect(c.selected.cores, Balance.maxCores);
     expect(Costs.isMaxed(c, UpgradeId.cores), isTrue);
 
-    while (Actions.buyUpgrade(s, 0, UpgradeId.fan)) {}
-    expect(c.fanLv + Balance.baseFans, Balance.maxFans);
+    for (var i = 0; i < 10; i++) {
+      expect(Actions.buyUpgrade(s, 0, UpgradeId.fan), isTrue, reason: 'Fan keeps going past 8 fans');
+    }
+    expect(Pipeline.fanCount(c), Balance.maxFans);
+    expect(Pipeline.fanMult(c), closeTo(3 * 1.1 * 1.1 * 1.1 * 1.1, 1e-9));
+    expect(Costs.isAvailable(c, UpgradeId.radiator), isFalse, reason: 'Radiator is gone');
 
     expect(Actions.buyUpgrade(s, 0, UpgradeId.npu), isFalse);
     while (Actions.buyUpgrade(s, 0, UpgradeId.clusterSlot)) {}

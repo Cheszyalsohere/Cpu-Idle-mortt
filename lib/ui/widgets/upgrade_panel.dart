@@ -256,6 +256,7 @@ String unitLabel(PreviewUnit u, UpgradeId id) => switch (u) {
   PreviewUnit.ghz => 'GHz',
   PreviewUnit.celsius => 'limit suhu',
   PreviewUnit.watts => switch (id) {
+    UpgradeId.fan => 'buang panas',
     UpgradeId.chiller => 'buang panas (25°)',
     UpgradeId.solar => 'puncak siang',
     _ => 'kapasitas daya',

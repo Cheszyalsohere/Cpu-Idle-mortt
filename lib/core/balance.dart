@@ -117,7 +117,7 @@ abstract final class Balance {
       hbmBase: 60,
       wPerCore: 60,
       psuBase: 1000,
-      coolBase: 400,
+      coolBase: 520,
       tempLimit: 83,
       billingPerTok: 0.05,
       baseDemand: 8,
@@ -283,7 +283,21 @@ abstract final class Balance {
   static const chillerRefTemp = 25.0;
 
   // --- 6.1 pipeline ---
-  static const demandGrowthPerJob = 1.45;
+  static const demandGrowthPerJob = 1.45; // legacy: users no longer grow with jobs
+
+  // --- Users follow the rig (6.1 reworked): mean = max(baseDemand, rig req/s × ratio) × traffic ---
+  static const demandRatio = 1.6;
+  static const trafficWave = 0.18;
+  static const trafficWavePeriod = 420.0;
+  static const trafficRipple = 0.10;
+  static const trafficRipplePeriod = 97.0;
+  static const trafficWindow = 40.0;
+  static const trafficBurstChance = 0.3;
+  static const trafficBurstMin = 1.6;
+  static const trafficBurstMax = 3.0;
+  static const trafficBurstDecay = 6.0;
+  static const trafficLullChance = 0.05;
+  static const trafficLull = 0.55;
   static const uplinkGrowth = 1.15;
   static const clockBaseGHz = 1.0;
   static const hbmGrowth = 1.15;
@@ -291,7 +305,10 @@ abstract final class Balance {
   static const coolingPerFan = 0.25;
   static const tempBase = 30.0;
   static const tempScale = 40.0;
-  static const radiatorStep = 3.0;
+  static const radiatorStep = 3.0; // legacy: Radiator is gone, levels move to Fan on load
+
+  /// After 8 fans, every Fan level spins them faster: cooling ×1.10.
+  static const fanSpeedGrowth = 1.10;
   static const throttleHysteresis = 8.0;
   static const throttleFactor = 0.55;
 
@@ -355,8 +372,10 @@ abstract final class Balance {
   static const shopGemPacks = [50, 500, 5000];
 
   /// Money packs: seconds of total income, with a floor.
-  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0];
-  static const shopMoneyMin = [1e3, 1e4, 1e5];
+  /// Money packs: seconds of total income. The last one is 100× the income per minute shown on top.
+  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0];
+  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4];
+  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT'];
 
   // --- save ---
   static const autosaveSeconds = 15.0;

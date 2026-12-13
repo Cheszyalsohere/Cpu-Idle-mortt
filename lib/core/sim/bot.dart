@@ -73,7 +73,6 @@ class GreedyBot {
     var bestScore = 0.0;
     const enablers = [
       UpgradeId.fan,
-      UpgradeId.radiator,
       UpgradeId.psu,
       UpgradeId.uplink,
       UpgradeId.memory,

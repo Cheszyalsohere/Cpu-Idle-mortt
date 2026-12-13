@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/economy/costs.dart';
 import '../../core/economy/goals.dart';
 import '../../core/sim/status.dart';
 import '../../state/game_controller.dart';
+import '../nav.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
 import 'kamus_sheet.dart';
@@ -24,16 +26,16 @@ Color statusColor(BuildContext context, RigStatus s) {
 }
 
 IconData statusIcon(RigStatus s) => switch (s) {
-      RigStatus.balance => Icons.balance,
-      RigStatus.ingress => Icons.login,
-      RigStatus.queue => Icons.filter_alt_outlined,
-      RigStatus.compute => Icons.memory,
-      RigStatus.memory => Icons.sd_card_outlined,
-      RigStatus.power => Icons.power_outlined,
-      RigStatus.thermal => Icons.thermostat,
-      RigStatus.network => Icons.lan_outlined,
-      RigStatus.npu => Icons.hub_outlined,
-      RigStatus.drops => Icons.water_drop_outlined,
+      RigStatus.balance => Icons.check_circle_rounded,
+      RigStatus.ingress => Icons.login_rounded,
+      RigStatus.queue => Icons.view_agenda_rounded,
+      RigStatus.compute => Icons.memory_rounded,
+      RigStatus.memory => Icons.sd_card_rounded,
+      RigStatus.power => Icons.bolt_rounded,
+      RigStatus.thermal => Icons.device_thermostat_rounded,
+      RigStatus.network => Icons.lan_rounded,
+      RigStatus.npu => Icons.hub_rounded,
+      RigStatus.drops => Icons.water_drop_rounded,
     };
 
 /// Goal strip (30): status monitor chip (6.12) + goal text (goals arrive in M7).
@@ -61,15 +63,33 @@ class GoalStrip extends ConsumerWidget {
             button: true,
             label: 'Status rig ${Status.label(status, node)}',
             child: GestureDetector(
-              onTap: () => showToast(context, Status.advice(status, node), accent: col, bottom: 236),
+              onTap: () {
+                showToast(context, Status.advice(status, node), accent: col, bottom: 236);
+                // Jump to the upgrade that fixes it: first one still buyable on this chip.
+                final g = ref.read(gameProvider).s;
+                final chip = g.chips[g.activeChip];
+                final fixes = Status.fixesFor(status, chip).where((id) => Costs.applies(chip, id)).toList();
+                if (fixes.isEmpty) return;
+                final pick = fixes.firstWhere((id) => Costs.isAvailable(chip, id), orElse: () => fixes.first);
+                ref.read(upgradeFocusProvider.notifier).state = null;
+                ref.read(upgradeFocusProvider.notifier).state = pick;
+              },
               onLongPress: () => showKamusSheet(context, ref, Status.kamusId(status, node)),
               child: Container(
                 height: 22 * sc,
-                padding: EdgeInsets.symmetric(horizontal: 8 * sc),
-                decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(Tokens.rPill)),
+                padding: EdgeInsets.symmetric(horizontal: 7 * sc),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color.lerp(col, Colors.white, 0.18)!, col],
+                  ),
+                  borderRadius: BorderRadius.circular(6 * sc),
+                  boxShadow: c.isDark ? [BoxShadow(color: col.withValues(alpha: 0.35), blurRadius: 8 * sc)] : null,
+                ),
                 child: Row(children: [
-                  Icon(statusIcon(status), size: 13 * sc, color: c.isDark ? c.bg : Colors.white),
-                  SizedBox(width: 4 * sc),
+                  Icon(statusIcon(status), size: 14 * sc, color: c.isDark ? c.bg : Colors.white),
+                  SizedBox(width: 5 * sc),
                   Text(
                     Status.label(status, node),
                     style: Tokens.mono(

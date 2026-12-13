@@ -10,6 +10,7 @@ import 'package:silicon_rise/state/stress_controller.dart';
 import 'package:silicon_rise/core/models/prestige.dart';
 import 'package:silicon_rise/core/economy/prestige.dart';
 import 'package:silicon_rise/app.dart';
+import 'package:silicon_rise/core/models/cluster_state.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
 import 'package:silicon_rise/game/rig_game.dart';
 import 'package:silicon_rise/state/game_controller.dart';
@@ -42,6 +43,23 @@ void main() {
     expect(find.text('BUG KETEMU'), findsNothing);
     expect(container.read(gameProvider).s.cash, greaterThanOrEqualTo(before + 500));
     await tester.pump(const Duration(seconds: 3)); // let the toast finish
+  });
+
+  testWidgets('status chip tap jumps to the tab of the upgrade that fixes it', (tester) async {
+    final container = await boot(tester);
+    final g = container.read(gameProvider.notifier).raw;
+    g.chips[0]
+      ..clusters[0] = ClusterState(cores: 16, clockLv: 0, hbmLv: 0)
+      ..psuLv = 10
+      ..fanLv = 6
+      ..uplinkLv = 30;
+    await tester.pump(const Duration(seconds: 4)); // status debounce
+    expect(find.text('MEMORY'), findsWidgets);
+    expect(find.text('UPLINK'), findsNothing, reason: 'COMPUTE tab first');
+    await tester.tap(find.text('MEMORY').first);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('UPLINK'), findsOneWidget, reason: 'jumped to INGRESS, where Memory lives');
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('rig HUD shows and buying an upgrade spends cash', (tester) async {
@@ -365,7 +383,7 @@ void main() {
     await tester.tap(find.text('THERMAL').last);
     await tester.pump();
     expect(find.text('Fan'), findsWidgets);
-    await tester.tap(find.text('Radiator'));
+    await tester.tap(find.text('Fan').first);
     await tester.pump();
     expect(find.text('KALAU NGGAK DI-UPGRADE'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));

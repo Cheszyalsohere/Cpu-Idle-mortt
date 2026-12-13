@@ -60,11 +60,12 @@ abstract final class Preview {
   }
 
   static PreviewUnit _unit(UpgradeId id) => switch (id) {
-        UpgradeId.cores || UpgradeId.clusterSlot || UpgradeId.fan => PreviewUnit.count,
+        UpgradeId.cores || UpgradeId.clusterSlot => PreviewUnit.count,
         UpgradeId.clock => PreviewUnit.ghz,
         UpgradeId.chiller || UpgradeId.solar => PreviewUnit.watts,
         UpgradeId.battery => PreviewUnit.wattHours,
         UpgradeId.radiator => PreviewUnit.celsius,
+        UpgradeId.fan => PreviewUnit.watts,
         UpgradeId.psu => PreviewUnit.watts,
         UpgradeId.uplink => PreviewUnit.reqPerSec,
         UpgradeId.memory || UpgradeId.npu || UpgradeId.nic || UpgradeId.netSwitch => PreviewUnit.tokPerSec,
@@ -79,7 +80,7 @@ abstract final class Preview {
       UpgradeId.cores => c.selected.cores.toDouble(),
       UpgradeId.clock => cap.clusters[cl].clockGHz,
       UpgradeId.clusterSlot => c.clusters.length.toDouble(),
-      UpgradeId.fan => cap.fanCount.toDouble(),
+      UpgradeId.fan => cap.coolingCap,
       UpgradeId.radiator => cap.tempLimit,
       UpgradeId.psu => cap.psuCap,
       UpgradeId.uplink => cap.uplinkCap,
@@ -105,7 +106,6 @@ abstract final class Preview {
         UpgradeTab.compute => const [UpgradeId.cores, UpgradeId.clock, UpgradeId.clusterSlot],
         UpgradeTab.thermal => const [
             UpgradeId.fan,
-            UpgradeId.radiator,
             UpgradeId.chiller,
             UpgradeId.psu,
             UpgradeId.solar,
