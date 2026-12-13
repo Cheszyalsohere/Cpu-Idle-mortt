@@ -37,6 +37,7 @@ class ChipCapacity {
     required this.coolingCap,
     required this.fanCount,
     required this.temp,
+    required this.targetTemp,
     required this.tempLimit,
     required this.thermalFactor,
     required this.clusterTokCap,
@@ -59,7 +60,11 @@ class ChipCapacity {
   final double powerFactor;
   final double coolingCap;
   final int fanCount;
+  /// Temperature now (lags [targetTemp]).
   final double temp;
+
+  /// Where the temperature is heading with this load and cooling.
+  final double targetTemp;
   final double tempLimit;
   final double thermalFactor;
 
@@ -108,7 +113,8 @@ abstract final class Pipeline {
       (1 + r.effect(ResearchId.admissionControl)) *
       crew;
 
-  static int queueCap(ChipState c) => Balance.queueBase + Balance.queueStep * c.uplinkLv;
+  /// Queue slots grow with Uplink at the same rate as its req/s, so the two stay in step.
+  static int queueCap(ChipState c) => (Balance.queueBase * math.pow(Balance.uplinkGrowth, c.uplinkLv)).round();
 
   static int fanCount(ChipState c) => math.min(Balance.baseFans + c.fanLv, Balance.maxFans);
 
@@ -214,7 +220,8 @@ abstract final class Pipeline {
             fanMult(c) *
             (1 + r.effect(ResearchId.heatsinkDesign)) *
             crew(CrewSlot.cooling);
-    final temp = Balance.tempBase + (drawn / coolingCap) * Balance.tempScale;
+    final targetTemp = Balance.tempBase + (drawn / coolingCap) * Balance.tempScale;
+    final temp = c.tempNow ?? targetTemp;
     final coolingBoost = s.boostActive(BoostType.cooling);
     final thermalFactor = (throttled && !coolingBoost) ? Balance.throttleFactor : 1.0;
 
@@ -241,6 +248,7 @@ abstract final class Pipeline {
       coolingCap: coolingCap,
       fanCount: fans,
       temp: temp,
+      targetTemp: targetTemp,
       tempLimit: tempLimit(c),
       thermalFactor: thermalFactor,
       clusterTokCap: clusterTokCap,

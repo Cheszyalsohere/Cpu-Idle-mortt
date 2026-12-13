@@ -15,22 +15,31 @@ abstract final class ClusterPainter {
     final n = f.clusters.length;
     if (f.switchTok != null) _switch(canvas, l.switchBar, f, p, t);
 
-    // Labels "C1 16  C2 16  C3 8".
+    // Labels "C1 16  C2 16  C3 8", with a dot only on clusters that have a problem.
+    final maxTok = f.clusters.fold(0.0, (a, cl) => math.max(a, cl.tok));
     for (var i = 0; i < n; i++) {
       final slot = l.clusterSlot(i, n);
+      final prob = _problem(f, f.clusters[i], maxTok, p);
+      final label = '${f.unitPrefix}${i + 1} ${f.clusters[i].cores}';
       p.text(
         canvas,
-        '${f.unitPrefix}${i + 1} ${f.clusters[i].cores}',
-        Offset(slot.center.dx, l.clusterLabels.top),
+        label,
+        Offset(slot.center.dx - (prob == null ? 0 : 4 * p.s), l.clusterLabels.top),
         p.style(9.5, i == f.selected ? p.c.selected : p.c.textDim),
         align: 0.5,
       );
+      if (prob != null) {
+        final pulse = 0.6 + 0.4 * math.sin(t * 5 + i);
+        final o = Offset(slot.center.dx + label.length * 2.9 * p.s, l.clusterLabels.top + 6 * p.s);
+        canvas.drawCircle(o, 4.5 * p.s, p.fill(prob.withValues(alpha: 0.25 * pulse)));
+        canvas.drawCircle(o, 2.6 * p.s, p.fill(prob.withValues(alpha: pulse)));
+      }
     }
 
     for (var i = 0; i < n; i++) {
       _cluster(canvas, l.clusterSlot(i, n), f.clusters[i], i, i == f.selected, p, t, f.maxCores ~/ cols);
       if (i < f.nicLoads.length) _nic(canvas, l.clusterSlot(i, n), f.nicLoads[i], p, t, i);
-      _buffer(canvas, l.bufferSlot(i, n), f, p);
+      _buffer(canvas, l.bufferSlot(i, n), f, p, _problem(f, f.clusters[i], maxTok, p));
     }
 
     if (f.hasNpuColumn) {
@@ -141,10 +150,17 @@ abstract final class ClusterPainter {
     );
   }
 
-  static void _buffer(Canvas canvas, Rect r, RigFrame f, RigPaint p) {
+  /// A cluster's problem colour, or null when it is fine: memory-bound (HBM colour), or
+  /// buffers full and this cluster is the weak one (danger). Equal clusters all share it.
+  static Color? _problem(RigFrame f, ClusterFrame cl, double maxTok, RigPaint p) {
+    if (cl.memoryBound && f.bufferLoad >= 0.98) return p.c.hbm;
+    if (f.buffersFull && cl.tok <= maxTok * 0.8 + 1e-9) return p.c.danger;
+    if (f.buffersFull && maxTok > 0 && f.clusters.every((c) => c.tok >= maxTok * 0.8)) return p.c.danger;
+    return null;
+  }
+
+  static void _buffer(Canvas canvas, Rect r, RigFrame f, RigPaint p, Color? problem) {
     final s = p.s;
-    final full = f.buffersFull;
-    final lit = full ? bufferCells : (f.bufferLoad * bufferCells).round().clamp(0, bufferCells);
     final g = 2 * s;
     final row = Rect.fromLTWH(r.left + 2 * s, r.top, r.width - 4 * s, 7 * s);
     final w = (row.width - (bufferCells - 1) * g) / bufferCells;
@@ -153,10 +169,12 @@ abstract final class ClusterPainter {
         Rect.fromLTWH(row.left + i * (w + g), row.top, w, row.height),
         Radius.circular(1.5 * s),
       );
-      canvas.drawRRect(cell, p.fill(i < lit ? (full ? p.c.danger : p.c.token) : p.c.divider));
+      // Cells light only when this cluster has a problem; healthy clusters stay dark.
+      canvas.drawRRect(cell, p.fill(problem ?? p.c.divider));
     }
-    if (full) {
-      p.label(canvas, 'PENUH', Offset(r.center.dx, row.bottom + 2 * s), p.c.danger, size: 7.5, align: 0.5);
+    if (problem != null) {
+      p.label(canvas, problem == p.c.hbm ? 'HBM' : 'PENUH', Offset(r.center.dx, row.bottom + 2 * s), problem,
+          size: 7.5, align: 0.5);
     }
   }
 

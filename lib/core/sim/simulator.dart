@@ -123,9 +123,14 @@ abstract final class Simulator {
   static ChipSnapshot _stepChip(GameState s, int i, ChipState c, double dt, JobPerks perks, List<SimEvent> events) {
     // Thermal hysteresis: enter at limit, leave below limit - 8.
     final probe = Pipeline.capacity(c, s, throttled: false);
+    // Thermal mass: the chip warms and cools toward the target over ~tempTau seconds.
+    final target = probe.targetTemp;
+    final now = c.tempNow;
+    c.tempNow = now == null ? target : now + (target - now) * (1 - math.exp(-dt / Balance.tempTau));
+    final temp = c.tempNow!;
     if (c.throttled) {
-      if (probe.temp < probe.tempLimit - Balance.throttleHysteresis) c.throttled = false;
-    } else if (probe.temp >= probe.tempLimit) {
+      if (temp < probe.tempLimit - Balance.throttleHysteresis) c.throttled = false;
+    } else if (temp >= probe.tempLimit) {
       c.throttled = true;
     }
     final cap = Pipeline.capacity(c, s, throttled: c.throttled, dt: dt);

@@ -108,17 +108,17 @@ void main() {
       c.psuLv = 20; // plenty of power so watts are not capped
       c.clusters[0] = ClusterState(cores: 16, clockLv: 6, hbmLv: 30);
       // 16 * 60 * 1.3^2 = 1622.4 W; cooling 520 * 1.5 = 780 → 30 + 2.08*40 = 113°
-      Simulator.step(s, 0.1);
+      Simulator.step(s, 120); // let the temperature settle
       expect(c.throttled, isTrue);
 
       c.fanLv = 3; // 5 fans: 520 * 2.25 = 1170 → 85.5° (still >= 83)
-      Simulator.step(s, 0.1);
+      Simulator.step(s, 120); // let the temperature settle
       expect(c.throttled, isTrue);
       c.fanLv = 4; // 6 fans: 1300 → 79.9°, under 83 but not under 75
-      Simulator.step(s, 0.1);
+      Simulator.step(s, 120); // let the temperature settle
       expect(c.throttled, isTrue, reason: 'hysteresis keeps it throttled');
       c.fanLv = 6; // 8 fans: 1560 → 71.6° < 75 → leaves throttle
-      Simulator.step(s, 0.1);
+      Simulator.step(s, 120); // let the temperature settle
       expect(c.throttled, isFalse);
     });
 

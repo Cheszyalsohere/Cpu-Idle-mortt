@@ -122,8 +122,9 @@ void main() {
     }
     expect(r.buy(UpgradeId.clock), isTrue);
     expect(r.buy(UpgradeId.clock), isTrue);
-    r.step(0.5);
-    r.step(0.5);
+    for (var i = 0; i < 40 && r.result == null; i++) {
+      r.step(0.5); // the chip heats up over a few seconds
+    }
     expect(r.result?.won, isFalse);
     expect(r.result?.reason, contains('throttle'));
   });

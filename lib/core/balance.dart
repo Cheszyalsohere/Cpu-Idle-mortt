@@ -141,7 +141,7 @@ abstract final class Balance {
       billingPerTok: 0.3,
       baseDemand: 80,
       uplinkBase: 100,
-      costMult: 300,
+      costMult: 80,
       clockStep: 0.05,
       npuBase: 60,
       jobBase: 1500,
@@ -160,12 +160,12 @@ abstract final class Balance {
       billingPerTok: 1.75,
       baseDemand: 900,
       uplinkBase: 1100,
-      costMult: 1e5,
+      costMult: 8e3,
       clockStep: 0.05,
       npuBase: 180,
       jobBase: 30000,
-      unlockIncomePerMin: 30000,
-      socketPrice: 1500000.0,
+      unlockIncomePerMin: 90000,
+      socketPrice: 4e6,
       buildSeconds: 6 * 3600,
     ),
     NodeType.n2: NodeSpec(
@@ -179,12 +179,12 @@ abstract final class Balance {
       billingPerTok: 10.0,
       baseDemand: 10000,
       uplinkBase: 12000,
-      costMult: 4e7,
+      costMult: 6e5,
       clockStep: 0.05,
       npuBase: 600,
       jobBase: 4e5,
-      unlockIncomePerMin: 2000000.0,
-      socketPrice: 150000000.0,
+      unlockIncomePerMin: 3e6,
+      socketPrice: 2.5e8,
       buildSeconds: 24 * 3600,
     ),
     NodeType.gpu: NodeSpec(
@@ -202,8 +202,8 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 0,
       jobBase: 1e7,
-      unlockIncomePerMin: 1e7,
-      socketPrice: 5e9,
+      unlockIncomePerMin: 1e8,
+      socketPrice: 2e10,
       buildSeconds: 24 * 3600,
     ),
     NodeType.rack: NodeSpec(
@@ -313,6 +313,9 @@ abstract final class Balance {
   static const throttleFactor = 0.55;
 
   // --- 6.2 queue ---
+  /// Seconds for the chip temperature to close ~63% of the gap to its target.
+  static const tempTau = 8.0;
+
   static const queueBase = 8;
   /// Uplink and Antrean are one upgrade: every Uplink level also adds this many queue slots.
   static const queueStep = 1;
@@ -373,9 +376,9 @@ abstract final class Balance {
 
   /// Money packs: seconds of total income, with a floor.
   /// Money packs: seconds of total income. The last one is 100× the income per minute shown on top.
-  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0];
-  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4];
-  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT'];
+  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0, 10000 * 60.0];
+  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4, 5e6];
+  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT', '10000× INCOME/MNT'];
 
   // --- save ---
   static const autosaveSeconds = 15.0;

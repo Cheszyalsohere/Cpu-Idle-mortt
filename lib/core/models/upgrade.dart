@@ -67,7 +67,7 @@ abstract final class Upgrades {
     // fan level = fans - baseFans (2..8 -> 0..6)
     UpgradeId.fan: UpgradeDef(
         id: UpgradeId.fan, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
-        cost0: 60, growth: 1.5, discount: DiscountGroup.thermal, gainPerLevel: 1.10),
+        cost0: 60, growth: 1.22, discount: DiscountGroup.thermal, gainPerLevel: 1.10),
     UpgradeId.radiator: UpgradeDef(
         id: UpgradeId.radiator, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
         cost0: 200, growth: 1.5, discount: DiscountGroup.thermal),

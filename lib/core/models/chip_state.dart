@@ -65,6 +65,9 @@ class ChipState {
   /// Thermal throttle hysteresis state.
   bool throttled;
 
+  /// Chip temperature now (°C). Moves toward the heat balance slowly (thermal mass). Not saved: snaps on load.
+  double? tempNow;
+
   /// Extra demand factor (Stress Test surges only; not saved).
   double demandMult = 1;
 
