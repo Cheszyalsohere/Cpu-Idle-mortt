@@ -59,7 +59,7 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
     final tabs = UpgradeTab.values.where((t) => Preview.tabVisible(v.s, v.s.activeChip, t)).toList();
     if (!tabs.contains(_tab)) _tab = UpgradeTab.compute;
     final hotTab = Status.tabOf(v.status);
-    final fixes = Status.fixes(v.status);
+    final fixes = Status.fixesFor(v.status, chip);
     final badged = fixes.where((id) => !Preview.of(v.s, v.s.activeChip, id).maxed).firstOrNull;
     final ids = Preview.tab(_tab);
     // Three cards visible at once, as in the reference.
@@ -172,12 +172,19 @@ class _TabButton extends StatelessWidget {
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    label,
-                    style: Tokens.mono(
-                      size: 11 * sc,
-                      weight: FontWeight.w700,
-                      color: active ? c.onCyan : (dots > 0 ? color : c.textDim),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 3 * sc),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: Tokens.mono(
+                          size: 11 * sc,
+                          weight: FontWeight.w700,
+                          color: active ? c.onCyan : (dots > 0 ? color : c.textDim),
+                        ),
+                      ),
                     ),
                   ),
                   if (dots > 1)
@@ -223,6 +230,8 @@ String upgradeName(UpgradeId id) => switch (id) {
   UpgradeId.uplink => 'UPLINK',
   UpgradeId.memory => 'MEMORY',
   UpgradeId.queue => 'ANTREAN',
+  UpgradeId.nic => 'NIC',
+  UpgradeId.netSwitch => 'SWITCH',
   UpgradeId.npu => 'NPU',
 };
 
@@ -317,7 +326,7 @@ class _UpgradeCard extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         p.id == UpgradeId.clusterSlot
-                            ? (node.sharedVram ? '+ GPU' : '+ CLUSTER')
+                            ? '+ ${node.unitName}'
                             : (p.id == UpgradeId.memory && node.sharedVram ? 'VRAM' : upgradeName(p.id)),
                         style: Tokens.ui(size: 12 * sc, color: c.text, weight: FontWeight.w800, letterSpacing: 0.6),
                       ),
@@ -328,7 +337,7 @@ class _UpgradeCard extends StatelessWidget {
               SizedBox(height: 2 * sc),
               Text(
                 p.id == UpgradeId.clusterSlot
-                    ? 'PUNYA ${p.current.round()}/${Balance.maxClusters}'
+                    ? 'PUNYA ${p.current.round()}/${Balance.spec(node).maxClusters}'
                     : 'LV ${p.level}${p.maxed ? ' · FULL' : ''}',
                 maxLines: 1,
                 style: Tokens.mono(size: 9.5 * sc, color: c.textMuted),
@@ -369,7 +378,7 @@ class _UpgradeCard extends StatelessWidget {
                 label: p.maxed
                     ? 'MAX'
                     : locked
-                    ? '4 CLUSTER'
+                    ? '${Balance.spec(node).maxClusters} ${node.unitName}'
                     : Fmt.money(p.price),
                 enabled: canBuy,
                 height: 28,

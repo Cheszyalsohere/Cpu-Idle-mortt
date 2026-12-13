@@ -38,7 +38,13 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     final sc = context.sc;
     final status = BuildStatus.of(v.s, v.snap.incomePerMin);
     final gpu = v.s.chips[NodeType.gpu.index];
-    final loc = _loc ?? (v.s.activeChip == NodeType.gpu.index ? _Loc.gpu : _Loc.chip);
+    final rack = v.s.chips[NodeType.rack.index];
+    final loc = _loc ??
+        switch (v.s.chips[v.s.activeChip].node) {
+          NodeType.gpu => _Loc.gpu,
+          NodeType.rack => _Loc.rack,
+          _ => _Loc.chip,
+        };
 
     void open(int i) {
       ref.read(gameProvider.notifier).setActiveChip(i);
@@ -47,14 +53,14 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
 
     final Widget page = switch (loc) {
       _Loc.chip => _chipPage(context, v, status, open),
-      _Loc.gpu => _GpuPage(
-          chip: gpu,
-          index: NodeType.gpu.index,
-          outTok: v.snap.forChip(NodeType.gpu.index)?.servedTok ?? 0,
-          status: status?.chip == NodeType.gpu.index ? status : null,
-          onOpen: () => open(NodeType.gpu.index),
+      _Loc.gpu || _Loc.rack => _UnitPage(
+          chip: loc == _Loc.gpu ? gpu : rack,
+          index: loc == _Loc.gpu ? NodeType.gpu.index : NodeType.rack.index,
+          outTok: v.snap.forChip(loc == _Loc.gpu ? NodeType.gpu.index : NodeType.rack.index)?.servedTok ?? 0,
+          status: status?.chip == (loc == _Loc.gpu ? NodeType.gpu.index : NodeType.rack.index) ? status : null,
+          onOpen: () => open(loc == _Loc.gpu ? NodeType.gpu.index : NodeType.rack.index),
         ),
-      _Loc.rack || _Loc.hall => Container(
+      _Loc.hall => Container(
           padding: EdgeInsets.all(14 * sc),
           decoration: c.panel(c.textMuted, radius: 10, glow: false),
           child: Row(children: [
@@ -62,9 +68,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
             SizedBox(width: 8 * sc),
             Expanded(
               child: Text(
-                loc == _Loc.rack
-                    ? 'SERVER RACK: jaringan antar-server jadi bottleneck baru. Kebuka setelah GPU Board. Segera.'
-                    : 'DATA HALL: listrik & pendinginan gedung, ikut jam HP. Kebuka setelah Server Rack. Segera.',
+                'DATA HALL: listrik & pendinginan gedung, ikut jam HP. Kebuka setelah Server Rack. Segera.',
                 style: Tokens.ui(size: 12 * sc, color: c.textDim),
               ),
             ),
@@ -86,7 +90,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                 locked: switch (l) {
                   _Loc.chip => false,
                   _Loc.gpu => !gpu.unlocked && status?.chip != NodeType.gpu.index,
-                  _ => true,
+                  _Loc.rack => !rack.unlocked && status?.chip != NodeType.rack.index,
+                  _Loc.hall => true,
                 },
                 onTap: () => setState(() => _loc = l),
               ),
@@ -217,9 +222,9 @@ class _LocTab extends StatelessWidget {
   }
 }
 
-/// GPU Board page: the board unit, its GPUs and the shared VRAM pool, or what it takes to build it.
-class _GpuPage extends ConsumerWidget {
-  const _GpuPage({
+/// A location page (GPU Board, Server Rack): the unit and its special stage, or what it takes to build it.
+class _UnitPage extends ConsumerWidget {
+  const _UnitPage({
     required this.chip,
     required this.index,
     required this.outTok,
@@ -237,9 +242,15 @@ class _GpuPage extends ConsumerWidget {
     final c = context.rig;
     final sc = context.sc;
     final s = ref.watch(gameProvider).s;
+    final isRack = chip.node == NodeType.rack;
+    final name = chip.node.longName;
+    final color = isRack ? c.cyanAlt : c.hbm;
     final intro = Text(
-      'Satu papan, sampai 4 GPU. Semua GPU berbagi satu pool VRAM: nambah GPU tanpa nambah VRAM '
-      'bikin tiap GPU kebagian lebih sedikit.',
+      isRack
+          ? 'Sampai 6 server × 8 GPU. 35% token harus pindah antar-server lewat NIC tiap server dan satu Switch. '
+              'Jaringan yang sempit bikin GPU nganggur.'
+          : 'Satu papan, sampai 4 GPU. Semua GPU berbagi satu pool VRAM: nambah GPU tanpa nambah VRAM '
+              'bikin tiap GPU kebagian lebih sedikit.',
       style: Tokens.ui(size: 12 * sc, color: c.textDim),
     );
     if (!chip.unlocked) {
@@ -247,12 +258,12 @@ class _GpuPage extends ConsumerWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: EdgeInsets.all(12 * sc),
-          decoration: c.panel(c.hbm, radius: 12, glow: false).copyWith(color: c.cardBg),
+          decoration: c.panel(color, radius: 12, glow: false).copyWith(color: c.cardBg),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Icon(Icons.developer_board, size: 20 * sc, color: c.hbm),
+              Icon(isRack ? Icons.dns_outlined : Icons.developer_board, size: 20 * sc, color: color),
               SizedBox(width: 6 * sc),
-              Text('GPU BOARD', style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w800)),
+              Text(name, style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w800)),
             ]),
             SizedBox(height: 6 * sc),
             intro,
@@ -273,7 +284,7 @@ class _GpuPage extends ConsumerWidget {
               Icon(Icons.lock_outline, size: 18 * sc, color: c.textMuted),
               SizedBox(width: 8 * sc),
               Expanded(
-                child: Text('Kebuka setelah 2NM jadi.', style: Tokens.ui(size: 12 * sc, color: c.textDim)),
+                child: Text(isRack ? 'Kebuka setelah GPU Board jadi.' : 'Kebuka setelah 2NM jadi.', style: Tokens.ui(size: 12 * sc, color: c.textDim)),
               ),
             ]),
           ),
@@ -281,17 +292,21 @@ class _GpuPage extends ConsumerWidget {
     }
 
     final cap = Pipeline.capacity(chip, s, throttled: false);
-    final pool = Pipeline.vramTok(chip, s);
     final need = cap.clusters.fold(0.0, (a, cl) => a + cl.computeTok);
+    // GPU: VRAM pool vs what the GPUs want. Rack: network cap vs what the servers can compute.
+    final pool = isRack ? cap.netTok : Pipeline.vramTok(chip, s);
+    final shares = [
+      for (final cl in cap.clusters) isRack ? (need <= 0 ? 0.0 : cl.computeTok / need) : cl.hbmTok / pool,
+    ];
     final active = s.activeChip == index;
     return GestureDetector(
       onTap: onOpen,
       child: Container(
         padding: EdgeInsets.all(12 * sc),
-        decoration: c.panel(active ? c.selected : c.hbm, radius: 12),
+        decoration: c.panel(active ? c.selected : color, radius: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Text('GPU BOARD', style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w800)),
+            Text(name, style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w800)),
             const Spacer(),
             if (active) Caps('AKTIF', color: c.selected, size: 8.5) else Caps('BUKA RIG', color: c.cyan, size: 8.5),
           ]),
@@ -299,7 +314,7 @@ class _GpuPage extends ConsumerWidget {
           SizedBox(height: 90 * sc, child: _MiniCores(chip: chip)),
           SizedBox(height: 10 * sc),
           Row(children: [
-            Caps('VRAM POOL', color: c.hbm),
+            Caps(isRack ? 'NETWORK' : 'VRAM POOL', color: color),
             const Spacer(),
             Text('${Fmt.compact(math.min(need, pool))} / ${Fmt.compact(pool)} tok/s',
                 style: Tokens.mono(size: 11 * sc, color: c.text)),
@@ -310,11 +325,11 @@ class _GpuPage extends ConsumerWidget {
             child: Row(children: [
               for (var k = 0; k < cap.clusters.length; k++)
                 Expanded(
-                  flex: math.max(1, (cap.clusters[k].hbmTok / pool * 1000).round()),
+                  flex: math.max(1, (shares[k] * 1000).round()),
                   child: Container(
                     height: 8 * sc,
                     margin: EdgeInsets.only(right: k == cap.clusters.length - 1 ? 0 : 2),
-                    color: c.hbm.withValues(alpha: 1 - 0.18 * k),
+                    color: color.withValues(alpha: 1 - 0.12 * k),
                   ),
                 ),
             ]),
@@ -322,8 +337,10 @@ class _GpuPage extends ConsumerWidget {
           SizedBox(height: 4 * sc),
           Text(
             need > pool
-                ? 'GPU butuh ${Fmt.compact(need)} tok/s data, VRAM cuma ${Fmt.compact(pool)}. Upgrade VRAM.'
-                : 'VRAM cukup buat semua GPU.',
+                ? (isRack
+                    ? 'Server sanggup ${Fmt.compact(need)} tok/s, jaringan cuma ${Fmt.compact(pool)}. Upgrade NIC atau Switch.'
+                    : 'GPU butuh ${Fmt.compact(need)} tok/s data, VRAM cuma ${Fmt.compact(pool)}. Upgrade VRAM.')
+                : (isRack ? 'Jaringan cukup buat semua server.' : 'VRAM cukup buat semua GPU.'),
             style: Tokens.ui(size: 11 * sc, color: need > pool ? c.bottleneck : c.textMuted),
           ),
           SizedBox(height: 8 * sc),
@@ -453,7 +470,7 @@ class _MiniCores extends StatelessWidget {
     final c = context.rig;
     return LayoutBuilder(builder: (context, box) {
       const rows = 8, cols = 2, g = 2.0;
-      const n = Balance.maxClusters;
+      final n = chip.spec.maxClusters;
       final colW = (box.maxWidth - (n - 1) * 4) / n;
       final cell = ((colW - g) / cols).clamp(2.0, 10.0);
       final cellH = ((box.maxHeight - (rows - 1) * g) / rows).clamp(2.0, 8.0);

@@ -1,13 +1,13 @@
 // Upgrade definitions (CLAUDE.md 6.6). Pure Dart.
 
-enum UpgradeTab { compute, thermal, ingress, npu }
+enum UpgradeTab { compute, thermal, ingress, network, npu }
 
 enum UpgradeScope { cluster, node }
 
 /// Which research discount applies to an upgrade's price.
 enum DiscountGroup { compute, thermal, ingress, none }
 
-enum UpgradeId { cores, clock, clusterSlot, fan, radiator, psu, uplink, memory, queue, npu }
+enum UpgradeId { cores, clock, clusterSlot, fan, radiator, psu, uplink, memory, queue, nic, netSwitch, npu }
 
 class UpgradeDef {
   const UpgradeDef({
@@ -68,6 +68,12 @@ abstract final class Upgrades {
         id: UpgradeId.queue, tab: UpgradeTab.ingress, scope: UpgradeScope.node,
         cost0: 25, growth: 1.3, discount: DiscountGroup.ingress),
     // npu level 0 = none; buying level 1 installs it (needs 4 clusters).
+    UpgradeId.nic: UpgradeDef(
+        id: UpgradeId.nic, tab: UpgradeTab.network, scope: UpgradeScope.cluster,
+        cost0: 40, growth: 1.28, discount: DiscountGroup.ingress, gainPerLevel: 1.15),
+    UpgradeId.netSwitch: UpgradeDef(
+        id: UpgradeId.netSwitch, tab: UpgradeTab.network, scope: UpgradeScope.node,
+        cost0: 100, growth: 1.28, discount: DiscountGroup.ingress, gainPerLevel: 1.15),
     UpgradeId.npu: UpgradeDef(
         id: UpgradeId.npu, tab: UpgradeTab.npu, scope: UpgradeScope.node,
         cost0: 50, growth: 1.12, discount: DiscountGroup.none, gainPerLevel: 1.05),

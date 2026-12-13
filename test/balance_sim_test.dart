@@ -44,7 +44,7 @@ void main() {
     expect(_at(bot, '2NM ready'), inInclusiveRange(48, 96));
   }, timeout: const Timeout(Duration(minutes: 10)));
 
-  test('casual play: GPU Board (M14a) ready in 7-11 days and boosts income', () {
+  test('casual play: GPU Board ready in 7-11 days, Server Rack in 12-17 days', () {
     final bot = GreedyBot(GameState.newGame());
     bool active(double t) {
       if (t < 7200) return true;
@@ -59,7 +59,16 @@ void main() {
     final before = bot.milestones.firstWhere((m) => m.label == 'build GPU').incomePerMin;
     bot.run(untilSeconds: bot.t + 2 * 86400, active: active);
     expect(bot.incomePerMin(), greaterThan(before * 2), reason: 'the GPU Board should matter');
-  }, timeout: const Timeout(Duration(minutes: 15)));
+
+    // M14b: Server Rack about two weeks in, and it keeps growing once built.
+    bot.run(untilSeconds: 20 * 86400, stopAtChip: 5, active: active);
+    _log('casual to RACK', bot);
+    expect(_at(bot, 'RACK ready'), inInclusiveRange(12 * 24, 17 * 24));
+    final atRack = bot.incomePerMin();
+    bot.run(untilSeconds: bot.t + 4 * 86400, active: active);
+    expect(bot.s.chips[5].clusters.length, greaterThanOrEqualTo(2), reason: 'the bot buys servers');
+    expect(bot.incomePerMin(), greaterThan(atRack * 2));
+  }, timeout: const Timeout(Duration(minutes: 30)));
 
   test('model release: run 2 reaches 5nm in < 1 h and 3nm in < 1 day', () {
     final s = GameState.newGame();

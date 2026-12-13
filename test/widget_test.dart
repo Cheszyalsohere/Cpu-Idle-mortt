@@ -201,6 +201,30 @@ void main() {
     expect(find.text('GPU'), findsWidgets);
   });
 
+  testWidgets('Server Rack: Board RACK page, S labels and the NETWORK tab', (tester) async {
+    final container = await boot(tester);
+    final g = container.read(gameProvider.notifier).raw;
+    for (var i = 1; i <= 5; i++) {
+      g.chips[i].unlocked = true;
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byIcon(Icons.arrow_drop_down));
+    await tester.pump();
+    await tester.tap(find.text('RACK').first);
+    await tester.pump();
+    expect(find.text('SERVER RACK'), findsWidgets);
+    expect(find.text('NETWORK'), findsOneWidget);
+    await tester.tap(find.text('SERVER RACK'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(container.read(gameProvider).s.activeChip, 5);
+    expect(find.text('S1'), findsWidgets);
+    expect(find.text('+ SERVER'), findsOneWidget);
+    await tester.tap(find.text('NETWORK'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('NIC'), findsOneWidget);
+    expect(find.text('SWITCH'), findsOneWidget);
+  });
+
   testWidgets('release model: Board card, hold 2 s, then Lab MODEL tab', (tester) async {
     final container = await boot(tester);
     final g = container.read(gameProvider.notifier).raw;

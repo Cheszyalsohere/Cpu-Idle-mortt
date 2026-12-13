@@ -17,6 +17,7 @@ Color statusColor(BuildContext context, RigStatus s) {
     RigStatus.memory => c.hbm,
     RigStatus.power => c.psu,
     RigStatus.thermal => c.heat,
+    RigStatus.network => c.cyanAlt,
     RigStatus.npu => c.bottleneck,
     RigStatus.drops => c.danger,
   };
@@ -30,6 +31,7 @@ IconData statusIcon(RigStatus s) => switch (s) {
       RigStatus.memory => Icons.sd_card_outlined,
       RigStatus.power => Icons.power_outlined,
       RigStatus.thermal => Icons.thermostat,
+      RigStatus.network => Icons.lan_outlined,
       RigStatus.npu => Icons.hub_outlined,
       RigStatus.drops => Icons.water_drop_outlined,
     };

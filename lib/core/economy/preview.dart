@@ -64,7 +64,7 @@ abstract final class Preview {
         UpgradeId.radiator => PreviewUnit.celsius,
         UpgradeId.psu => PreviewUnit.watts,
         UpgradeId.uplink => PreviewUnit.reqPerSec,
-        UpgradeId.memory || UpgradeId.npu => PreviewUnit.tokPerSec,
+        UpgradeId.memory || UpgradeId.npu || UpgradeId.nic || UpgradeId.netSwitch => PreviewUnit.tokPerSec,
         UpgradeId.queue => PreviewUnit.slots,
       };
 
@@ -82,6 +82,8 @@ abstract final class Preview {
       UpgradeId.uplink => cap.uplinkCap,
       UpgradeId.memory => c.node.sharedVram ? Pipeline.vramTok(c, s) : cap.clusters[cl].hbmTok,
       UpgradeId.queue => Pipeline.queueCap(c).toDouble(),
+      UpgradeId.nic => Pipeline.nicTok(c.selected),
+      UpgradeId.netSwitch => Pipeline.switchTok(c),
       UpgradeId.npu => cap.npuTok,
     };
   }
@@ -91,6 +93,7 @@ abstract final class Preview {
         UpgradeTab.compute => const [UpgradeId.cores, UpgradeId.clock, UpgradeId.clusterSlot],
         UpgradeTab.thermal => const [UpgradeId.fan, UpgradeId.radiator, UpgradeId.psu],
         UpgradeTab.ingress => const [UpgradeId.uplink, UpgradeId.memory, UpgradeId.queue],
+        UpgradeTab.network => const [UpgradeId.nic, UpgradeId.netSwitch],
         UpgradeTab.npu => const [UpgradeId.npu],
       };
 
@@ -99,5 +102,9 @@ abstract final class Preview {
 
   /// NPU tab only shows once the chip has 4 clusters.
   static bool tabVisible(GameState s, int chip, UpgradeTab t) =>
-      t != UpgradeTab.npu || s.chips[chip].clusters.length >= Balance.maxClusters;
+      switch (t) {
+        UpgradeTab.npu => Costs.isAvailable(s.chips[chip], UpgradeId.npu) || s.chips[chip].npuLv > 0,
+        UpgradeTab.network => s.chips[chip].node.hasNetwork,
+        _ => true,
+      };
 }

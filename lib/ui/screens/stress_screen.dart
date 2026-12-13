@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/balance.dart';
+import '../../core/economy/costs.dart';
 import '../../core/economy/format.dart';
 import '../../core/economy/preview.dart';
 import '../../core/economy/stress.dart';
@@ -401,7 +402,7 @@ class _PlayViewState extends ConsumerState<_PlayView> {
               childAspectRatio: 0.92,
               children: [
                 for (final id in UpgradeId.values)
-                  if (id != UpgradeId.npu)
+                  if (id != UpgradeId.npu && Costs.applies(r.s.chips[r.chip], id))
                     _SandboxCard(
                       run: r,
                       id: id,

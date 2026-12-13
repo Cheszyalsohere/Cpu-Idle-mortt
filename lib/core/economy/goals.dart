@@ -82,6 +82,8 @@ abstract final class Goals {
         UpgradeId.uplink => 'Uplink',
         UpgradeId.memory => 'Memory',
         UpgradeId.queue => 'Antrean',
+        UpgradeId.nic => 'NIC',
+        UpgradeId.netSwitch => 'Switch',
         UpgradeId.npu => 'NPU',
       };
 

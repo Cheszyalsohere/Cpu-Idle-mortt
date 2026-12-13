@@ -1,6 +1,7 @@
 import '../core/sim/pipeline.dart';
 import '../core/balance.dart';
 import '../core/economy/costs.dart';
+import '../core/models/chip_state.dart';
 import '../core/models/game_state.dart';
 import '../core/models/research.dart';
 import '../core/models/upgrade.dart';
@@ -20,6 +21,11 @@ class RigFrame {
   const RigFrame({
     required this.clusters,
     this.unitPrefix = 'C',
+    this.maxClusters = 4,
+    this.maxCores = 16,
+    this.switchTok,
+    this.netUsed = 0,
+    this.nicLoads = const [],
     this.vramPool,
     required this.selected,
     required this.nextClusterPrice,
@@ -52,6 +58,15 @@ class RigFrame {
 
   /// Letter before cluster numbers (C1, G1, ...).
   final String unitPrefix;
+
+  /// Column count and cells per column (6 servers × 8 GPUs in a rack).
+  final int maxClusters;
+  final int maxCores;
+
+  /// Rack network: switch capacity (null off a rack), cross-server tok/s now, per-server NIC load 0..1.
+  final double? switchTok;
+  final double netUsed;
+  final List<double> nicLoads;
 
   /// Shared VRAM pool (GPU Board); null = per-cluster HBM.
   final double? vramPool;
@@ -94,7 +109,7 @@ class RigFrame {
   final int npuLv;
   final double npuBusy;
   final double? npuPrice;
-  bool get hasNpuColumn => clusters.length >= Balance.maxClusters && npuPrice != null || npuLv > 0;
+  bool get hasNpuColumn => npuPrice != null || npuLv > 0;
 
   double get psuLoad => psuCap <= 0 ? 0 : watts / psuCap;
   bool get buffersFull => bufferLoad >= 1;
@@ -138,6 +153,17 @@ class RigFrame {
     return 'AIR';
   }
 
+  static List<double> _nicLoads(ChipState chip, ChipCapacity cap, double served) {
+    final total = cap.rawComputeTok;
+    return [
+      for (var i = 0; i < chip.clusters.length; i++)
+        total <= 0
+            ? 0
+            : (served * Balance.crossShare * cap.clusters[i].computeTok / total / Pipeline.nicTok(chip.clusters[i]))
+                .clamp(0.0, 1.0),
+    ];
+  }
+
   static RigFrame of(GameView v) {
     final a = v.active;
     if (a == null) return empty;
@@ -157,8 +183,13 @@ class RigFrame {
       ],
       selected: sel,
       unitPrefix: chip.node.unitPrefix,
+      maxClusters: chip.spec.maxClusters,
+      maxCores: chip.spec.maxCores,
+      switchTok: chip.node.hasNetwork ? Pipeline.switchTok(chip) : null,
+      netUsed: chip.node.hasNetwork ? a.servedTok * Balance.crossShare : 0,
+      nicLoads: chip.node.hasNetwork ? _nicLoads(chip, cap, a.servedTok) : const [],
       vramPool: chip.node.sharedVram ? Pipeline.vramTok(chip, v.s) : null,
-      nextClusterPrice: chip.clusters.length >= Balance.maxClusters
+      nextClusterPrice: chip.clusters.length >= chip.spec.maxClusters
           ? null
           : Costs.upgradeCost(chip, UpgradeId.clusterSlot, v.s.research),
       clockGHz: cap.clusters[sel].clockGHz,
@@ -183,7 +214,7 @@ class RigFrame {
       bufferLoad: cap.serviceTok <= 0 ? 1 : needTok / cap.serviceTok,
       npuLv: chip.npuLv,
       npuBusy: a.npuBusy,
-      npuPrice: chip.clusters.length >= Balance.maxClusters && !chip.node.isLocation
+      npuPrice: Costs.isAvailable(chip, UpgradeId.npu) && chip.npuLv == 0
           ? Costs.upgradeCost(chip, UpgradeId.npu, v.s.research)
           : null,
     );

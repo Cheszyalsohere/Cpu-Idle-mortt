@@ -40,6 +40,28 @@
   "tip": "Lihat tag di bawah tiap cluster. Kalau ada yang PENUH, tambah core atau clock di cluster itu."
  },
  {
+  "id": "network",
+  "group": "ingress",
+  "name": "Network (NIC)",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Di Server Rack, 35% token harus pindah antar-server. Tiap server punya NIC yang ngebatesin seberapa banyak data yang bisa dia kirim.",
+  "real": "NIC (Network Interface Card) adalah kartu jaringan di server. Kalau satu model AI dibagi ke banyak GPU di server berbeda, GPU-GPU itu harus terus tukar data lewat jaringan, jadi jaringan sering jadi batas kecepatan.",
+  "risk": "GPU udah kencang tapi nunggu data dari server lain. Status berubah jadi NETWORK dan income mentok.",
+  "tip": "Upgrade NIC di server yang lagi dipilih. Kalau semua NIC udah gede tapi masih macet, berarti Switch yang sempit.",
+  "verify": true
+ },
+ {
+  "id": "switch",
+  "group": "ingress",
+  "name": "Switch (ToR)",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Satu switch di atas rack yang nyambungin semua server. Kapasitasnya dipakai bareng, jadi nambah NIC doang nggak cukup kalau switch-nya kecil.",
+  "real": "Top-of-Rack switch adalah perangkat jaringan di atas tiap rak server yang nyambungin semua server di rak itu ke satu sama lain dan ke jaringan data center.",
+  "risk": "Total lalu lintas antar-server mentok di kapasitas switch, berapa pun NIC yang lu beli.",
+  "tip": "Bandingin total NIC sama kapasitas Switch di tab NETWORK. Upgrade yang lebih kecil.",
+  "verify": true
+ },
+ {
   "id": "tokenizer",
   "group": "compute",
   "name": "Tokenizer",

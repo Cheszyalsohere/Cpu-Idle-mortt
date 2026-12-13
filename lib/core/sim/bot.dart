@@ -71,7 +71,15 @@ class GreedyBot {
   (List<(int, int, UpgradeId)>, double)? _best(JobPerks perks) {
     (List<(int, int, UpgradeId)>, double)? best;
     var bestScore = 0.0;
-    const enablers = [UpgradeId.fan, UpgradeId.radiator, UpgradeId.psu, UpgradeId.uplink, UpgradeId.memory];
+    const enablers = [
+      UpgradeId.fan,
+      UpgradeId.radiator,
+      UpgradeId.psu,
+      UpgradeId.uplink,
+      UpgradeId.memory,
+      UpgradeId.nic,
+      UpgradeId.netSwitch,
+    ];
     for (var i = 0; i < s.chips.length; i++) {
       final c = s.chips[i];
       if (!c.unlocked) continue;
@@ -103,7 +111,7 @@ class GreedyBot {
       for (final (ci, cl, id, cost) in singles) {
         for (final (_, cl2, id2, cost2) in singles) {
           if (id2 == id || !enablers.contains(id2)) continue;
-          if (id2 == UpgradeId.memory && cl2 != cl) continue;
+          if ((id2 == UpgradeId.memory || id2 == UpgradeId.nic) && cl2 != cl && id != UpgradeId.netSwitch) continue;
           consider([(ci, cl, id), (ci, cl2, id2)], cost + cost2);
         }
       }

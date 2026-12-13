@@ -61,6 +61,11 @@ abstract final class Jobs {
       'Ombak Cuaca', 'Pelita Riset', 'Rimba Robot', 'Samudra Sim', 'Tenun Bahasa', 'Ufuk Auto',
       'Varia Game', 'Wahana XR',
     ],
+    NodeType.rack: [
+      'Arus Kargo', 'Bayu Mobil', 'Cakra Pay', 'Dermaga Data', 'Elang Satelit', 'Fajar Klinik',
+      'Gelora Liga', 'Halo Kota', 'Intan Asuransi', 'Jala Nelayan', 'Kompas Peta', 'Lentera Sekolah',
+      'Mega Pasar', 'Nusa Energi',
+    ],
   };
 
   static List<JobStep> path(NodeType node) {

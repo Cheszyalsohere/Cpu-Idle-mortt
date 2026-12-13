@@ -3,10 +3,10 @@
 // Values are starting points; tune them via balance_sim_test.dart (M9).
 
 /// Chips (n7..n2), then locations after 2nm (6.18).
-enum NodeType { n7, n5, n3, n2, gpu }
+enum NodeType { n7, n5, n3, n2, gpu, rack }
 
 extension NodeTypeLabel on NodeType {
-  String get label => const ['7NM', '5NM', '3NM', '2NM', 'GPU'][index];
+  String get label => const ['7NM', '5NM', '3NM', '2NM', 'GPU', 'RACK'][index];
 
   /// A location (6.18) rather than a chip socket.
   bool get isLocation => index >= NodeType.gpu.index;
@@ -15,10 +15,31 @@ extension NodeTypeLabel on NodeType {
   bool get sharedVram => this == NodeType.gpu;
 
   /// Letter for this node's "clusters" (C1, G1, ...).
-  String get unitPrefix => this == NodeType.gpu ? 'G' : 'C';
+  String get unitPrefix => switch (this) {
+        NodeType.gpu => 'G',
+        NodeType.rack => 'S',
+        _ => 'C',
+      };
+
+  /// Servers talk over NICs and a switch (6.18 Server Rack).
+  bool get hasNetwork => this == NodeType.rack;
+
+  /// What one "cluster" of this node is called on cards.
+  String get unitName => switch (this) {
+        NodeType.gpu => 'GPU',
+        NodeType.rack => 'SERVER',
+        _ => 'CLUSTER',
+      };
+
+  /// What one "core" of this node is called.
+  String get fillName => switch (this) {
+        NodeType.gpu => 'SM',
+        NodeType.rack => 'GPU',
+        _ => 'core',
+      };
 
   /// Long name for Board and build cards.
-  String get longName => isLocation ? const {'GPU': 'GPU BOARD'}[label]! : label;
+  String get longName => isLocation ? const {'GPU': 'GPU BOARD', 'RACK': 'SERVER RACK'}[label]! : label;
 }
 
 /// Per-node constants (6.5, 6.8, 6.9, 6.10).
@@ -41,6 +62,8 @@ class NodeSpec {
     required this.unlockIncomePerMin,
     required this.socketPrice,
     required this.buildSeconds,
+    this.maxClusters = 4,
+    this.maxCores = 16,
   });
 
   final int tokPerReq;
@@ -54,6 +77,10 @@ class NodeSpec {
   final double baseDemand;
   final double uplinkBase;
   final double costMult;
+
+  /// "Clusters" per unit and "cores" per cluster (servers × GPUs in a rack).
+  final int maxClusters;
+  final int maxCores;
 
   /// GHz added per clock level.
   final double clockStep;
@@ -168,10 +195,31 @@ abstract final class Balance {
       costMult: 1e8,
       clockStep: 0.05,
       npuBase: 0,
-      jobBase: 3e7,
+      jobBase: 1e7,
       unlockIncomePerMin: 1e7,
       socketPrice: 5e9,
       buildSeconds: 24 * 3600,
+    ),
+    NodeType.rack: NodeSpec(
+      tokPerReq: 3,
+      tokPerCoreGHz: 900,
+      hbmBase: 20000,
+      wPerCore: 90,
+      psuBase: 2e6,
+      coolBase: 8e5,
+      tempLimit: 85,
+      billingPerTok: 400.0,
+      baseDemand: 1.5e6,
+      uplinkBase: 1.8e6,
+      costMult: 3e9,
+      clockStep: 0.05,
+      npuBase: 0,
+      jobBase: 5e8,
+      unlockIncomePerMin: 5e8,
+      socketPrice: 2e11,
+      buildSeconds: 2 * 86400,
+      maxClusters: 6,
+      maxCores: 8,
     ),
   };
 
@@ -183,6 +231,14 @@ abstract final class Balance {
   // --- 6.18 GPU Board: shared VRAM pool ---
   static const vramBase = 16000.0;
   static const vramGrowth = 1.15;
+
+  // --- 6.18 Server Rack: network ---
+  /// Share of tokens that must cross between servers.
+  static const crossShare = 0.35;
+  static const nicBase = 1500.0;
+  static const nicGrowth = 1.15;
+  static const switchBase = 2500.0;
+  static const switchGrowth = 1.15;
 
   // --- 6.1 pipeline ---
   static const demandGrowthPerJob = 1.45;

@@ -11,6 +11,7 @@ abstract final class InsightText {
         Bottleneck.memory => 'MEMORY',
         Bottleneck.power => 'POWER',
         Bottleneck.thermal => 'THERMAL',
+        Bottleneck.network => 'NETWORK',
         Bottleneck.npu => 'NPU',
         Bottleneck.none => 'BALANCE',
       };

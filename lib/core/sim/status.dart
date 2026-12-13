@@ -1,11 +1,12 @@
 // Status monitor chip in the goal strip (CLAUDE.md 6.12). Pure Dart.
 
 import '../balance.dart';
+import '../models/chip_state.dart';
 import '../models/upgrade.dart';
 import 'pipeline.dart';
 import 'simulator.dart';
 
-enum RigStatus { balance, ingress, compute, memory, power, thermal, npu, queue, drops }
+enum RigStatus { balance, ingress, compute, memory, power, thermal, network, npu, queue, drops }
 
 abstract final class Status {
   /// Raw status for one chip this tick. Priority: POWER > THERMAL > DROPS > MEMORY >
@@ -14,6 +15,7 @@ abstract final class Status {
     final b = c.bottleneck;
     if (b == Bottleneck.power) return RigStatus.power;
     if (b == Bottleneck.thermal) return RigStatus.thermal;
+    if (b == Bottleneck.network) return RigStatus.network;
     if (c.rejectedQueue > 0) return RigStatus.drops;
     return switch (b) {
       Bottleneck.memory => RigStatus.memory,
@@ -24,12 +26,22 @@ abstract final class Status {
     };
   }
 
+  /// [fixes] ordered for this chip: on a rack the tighter of NIC and Switch comes first.
+  static List<UpgradeId> fixesFor(RigStatus s, ChipState c) {
+    if (s != RigStatus.network) return fixes(s);
+    final nic = c.clusters.fold(0.0, (a, cl) => a + Pipeline.nicTok(cl));
+    return Pipeline.switchTok(c) < nic
+        ? const [UpgradeId.netSwitch, UpgradeId.nic]
+        : const [UpgradeId.nic, UpgradeId.netSwitch];
+  }
+
   /// Upgrades that fix a status, best first.
   static List<UpgradeId> fixes(RigStatus s) => switch (s) {
         RigStatus.power => const [UpgradeId.psu],
         RigStatus.thermal => const [UpgradeId.fan, UpgradeId.radiator],
         RigStatus.drops || RigStatus.compute => const [UpgradeId.cores, UpgradeId.clock, UpgradeId.clusterSlot],
         RigStatus.memory => const [UpgradeId.memory],
+        RigStatus.network => const [UpgradeId.nic, UpgradeId.netSwitch],
         RigStatus.npu => const [UpgradeId.npu],
         RigStatus.queue => const [UpgradeId.queue],
         RigStatus.ingress => const [UpgradeId.uplink],
@@ -44,6 +56,7 @@ abstract final class Status {
         RigStatus.memory => 'MEMORY',
         RigStatus.power => 'POWER',
         RigStatus.thermal => 'THERMAL',
+        RigStatus.network => 'NETWORK',
         RigStatus.npu => 'NPU',
         RigStatus.queue => 'ANTREAN',
         RigStatus.drops => 'DROPS',
@@ -58,6 +71,7 @@ abstract final class Status {
         RigStatus.memory => 'Core nunggu data. Upgrade Memory (HBM).',
         RigStatus.power => 'Daya kurang, sebagian core mati. Upgrade PSU.',
         RigStatus.thermal => 'Chip kepanasan dan throttle. Tambah Fan/Radiator.',
+        RigStatus.network => 'Data antar-server macet. Upgrade NIC atau Switch.',
         RigStatus.npu => 'Kerjaan tensor numpuk. Upgrade NPU.',
         RigStatus.queue => 'Antrean penuh, request ditolak. Upgrade Antrean.',
         RigStatus.drops => 'Buffer cluster penuh, token kebuang. Tambah core, clock, atau cluster.',
@@ -72,6 +86,7 @@ abstract final class Status {
         RigStatus.memory => 'hbm',
         RigStatus.power => 'psu',
         RigStatus.thermal => 'radiator',
+        RigStatus.network => 'network',
         RigStatus.npu => 'npu',
         RigStatus.queue => 'queue',
       };
@@ -80,6 +95,7 @@ abstract final class Status {
         RigStatus.power || RigStatus.thermal => UpgradeTab.thermal,
         RigStatus.drops || RigStatus.compute => UpgradeTab.compute,
         RigStatus.memory || RigStatus.queue || RigStatus.ingress => UpgradeTab.ingress,
+        RigStatus.network => UpgradeTab.network,
         RigStatus.npu => UpgradeTab.npu,
         RigStatus.balance => null,
       };

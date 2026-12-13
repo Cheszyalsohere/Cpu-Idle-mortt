@@ -8,12 +8,12 @@ import 'rig_paint.dart';
 
 /// Center top: cluster labels, cluster columns with 2×8 core cells, locked socket, buffers.
 abstract final class ClusterPainter {
-  static const rows = 8;
   static const cols = 2;
   static const bufferCells = 6;
 
   static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double t) {
     final n = f.clusters.length;
+    if (f.switchTok != null) _switch(canvas, l.switchBar, f, p, t);
 
     // Labels "C1 16  C2 16  C3 8".
     for (var i = 0; i < n; i++) {
@@ -28,7 +28,8 @@ abstract final class ClusterPainter {
     }
 
     for (var i = 0; i < n; i++) {
-      _cluster(canvas, l.clusterSlot(i, n), f.clusters[i], i, i == f.selected, p, t);
+      _cluster(canvas, l.clusterSlot(i, n), f.clusters[i], i, i == f.selected, p, t, f.maxCores ~/ cols);
+      if (i < f.nicLoads.length) _nic(canvas, l.clusterSlot(i, n), f.nicLoads[i], p, t, i);
       _buffer(canvas, l.bufferSlot(i, n), f, p);
     }
 
@@ -52,7 +53,40 @@ abstract final class ClusterPainter {
     }
   }
 
-  static void _cluster(Canvas canvas, Rect r, ClusterFrame cl, int index, bool selected, RigPaint p, double t) {
+  /// Rack SWITCH: one bar across the servers, filled by cross-server traffic.
+  static void _switch(Canvas canvas, Rect r, RigFrame f, RigPaint p, double t) {
+    final s = p.s;
+    final cap = f.switchTok!;
+    final load = cap <= 0 ? 0.0 : (f.netUsed / cap).clamp(0.0, 1.0);
+    final c = load >= 0.98 ? p.c.bottleneck : p.c.cyanAlt;
+    p.panel(canvas, r, c, tint: 0.06);
+    p.label(canvas, 'SWITCH', Offset(r.left + 5 * s, r.top + 2 * s), c, size: 7);
+    final bar = Rect.fromLTRB(r.left + 42 * s, r.center.dy - 2 * s, r.right - 52 * s, r.center.dy + 2 * s);
+    canvas.drawRRect(RRect.fromRectAndRadius(bar, Radius.circular(2 * s)), p.fill(c.withValues(alpha: 0.15)));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(bar.left, bar.top, bar.width * load, bar.height), Radius.circular(2 * s)),
+      p.fill(c),
+    );
+    // A packet sliding across the switch while traffic flows.
+    if (f.netUsed > 0) {
+      final x = bar.left + bar.width * ((t * 0.8) % 1.0);
+      canvas.drawCircle(Offset(x, bar.center.dy), 2.5 * s, p.fill(p.c.text.withValues(alpha: 0.8)));
+    }
+    p.text(canvas, '${Fmt.compact(f.netUsed)}/${Fmt.compact(cap)}', Offset(r.right - 4 * s, r.top + 2 * s),
+        p.style(7.5, p.c.textDim), align: 1);
+  }
+
+  /// NIC light on top of a server column: blinks faster with load, orange when saturated.
+  static void _nic(Canvas canvas, Rect r, double load, RigPaint p, double t, int i) {
+    final s = p.s;
+    final on = load > 0 && math.sin((t * (2 + 10 * load) + i) * math.pi) > 0;
+    final c = load >= 0.98 ? p.c.bottleneck : p.c.cyanAlt;
+    final o = Offset(r.right - 5 * s, r.top + 5 * s);
+    canvas.drawCircle(o, 2.2 * s, p.fill(c.withValues(alpha: on ? 1 : 0.25)));
+  }
+
+  static void _cluster(
+      Canvas canvas, Rect r, ClusterFrame cl, int index, bool selected, RigPaint p, double t, int rows) {
     final s = p.s;
     final color = selected ? p.c.selected : p.c.cluster;
     p.panel(canvas, r, color, tint: selected ? 0.08 : 0.06);

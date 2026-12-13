@@ -4,12 +4,13 @@ import 'dart:math' as math;
 
 import '../balance.dart';
 import '../models/chip_state.dart';
+import '../models/cluster_state.dart';
 import '../models/game_state.dart';
 import '../economy/cards.dart';
 import '../models/collection.dart';
 import '../models/research.dart';
 
-enum Bottleneck { none, ingress, compute, memory, power, thermal, npu }
+enum Bottleneck { none, ingress, compute, memory, power, thermal, network, npu }
 
 class ClusterCapacity {
   const ClusterCapacity({required this.clockGHz, required this.computeTok, required this.hbmTok, required this.watts});
@@ -39,6 +40,7 @@ class ChipCapacity {
     required this.clusterTokCap,
     required this.npuTok,
     required this.serviceTok,
+    this.netTok = double.infinity,
   });
 
   final double demand;
@@ -60,8 +62,11 @@ class ChipCapacity {
   /// NPU tokens/s (0 if no NPU).
   final double npuTok;
 
-  /// Total tokens/s the chip can serve (clusters + NPU on the AI share).
+  /// Total tokens/s the chip can serve (clusters + NPU on the AI share, capped by the network).
   final double serviceTok;
+
+  /// Tokens/s the rack network can carry (infinite off a Server Rack).
+  final double netTok;
 
   double get admitted => math.min(demand, uplinkCap);
   double get serviceReq => serviceTok / tokPerReq;
@@ -97,6 +102,17 @@ abstract final class Pipeline {
       math.pow(Balance.vramGrowth, c.vramLv) *
       (1 + s.research.effect(ResearchId.quantization)) *
       Cards.slotMult(s, s.chips.indexOf(c), CrewSlot.memory);
+
+  /// Tokens/s a Server Rack's network can carry: min(Σ NIC, switch) / crossShare (6.18).
+  static double netTok(ChipState c, GameState s) {
+    if (!c.node.hasNetwork) return double.infinity;
+    final crew = Cards.slotMult(s, s.chips.indexOf(c), CrewSlot.uplink);
+    final nic = c.clusters.fold(0.0, (a, cl) => a + nicTok(cl)) * crew;
+    return math.min(nic, switchTok(c) * crew) / Balance.crossShare;
+  }
+
+  static double nicTok(ClusterState cl) => Balance.nicBase * math.pow(Balance.nicGrowth, cl.nicLv);
+  static double switchTok(ChipState c) => Balance.switchBase * math.pow(Balance.switchGrowth, c.switchLv);
 
   static ChipCapacity capacity(ChipState c, GameState s, {required bool throttled}) {
     final spec = c.spec;
@@ -157,7 +173,10 @@ abstract final class Pipeline {
     final clusterTokCap = clusters.fold(0.0, (a, cl) => a + cl.tok) * powerFactor * thermalFactor;
     final npu = npuTok(c);
     // NPU only handles the AI share of tokens: T = min(C / (1 - a), C + npu).
-    final serviceTok = npu <= 0 ? clusterTokCap : math.min(clusterTokCap / (1 - Balance.aiShare), clusterTokCap + npu);
+    final computeServe =
+        npu <= 0 ? clusterTokCap : math.min(clusterTokCap / (1 - Balance.aiShare), clusterTokCap + npu);
+    final net = netTok(c, s);
+    final serviceTok = math.min(computeServe, net);
 
     return ChipCapacity(
       demand: demand(c),
@@ -175,6 +194,7 @@ abstract final class Pipeline {
       clusterTokCap: clusterTokCap,
       npuTok: npu,
       serviceTok: serviceTok,
+      netTok: net,
     );
   }
 
@@ -189,6 +209,7 @@ abstract final class Pipeline {
     // Service side is limiting: find out why.
     if (cap.powerFactor < 1) return Bottleneck.power;
     if (cap.thermalFactor < 1) return Bottleneck.thermal;
+    if (cap.netTok < cap.clusterTokCap - eps) return Bottleneck.network;
     if (cap.rawHbmTok < cap.rawComputeTok) return Bottleneck.memory;
     if (cap.npuTok > 0 && cap.serviceTok >= cap.clusterTokCap + cap.npuTok - eps) return Bottleneck.npu;
     return Bottleneck.compute;

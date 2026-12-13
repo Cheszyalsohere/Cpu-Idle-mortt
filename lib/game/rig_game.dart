@@ -98,15 +98,25 @@ class RigGame extends FlameGame {
     fanAngle = (fanAngle + dt * (2 + 10 * load)) % (2 * math.pi);
     shownQueue += (frame.queueFill - shownQueue) * math.min(1, dt * 6);
     if (size.x <= 0 || size.y <= 0) return;
+    _syncSlots();
     packets
       ..ensurePaths(layout, frame.clusters.length)
       ..setRates(frame)
       ..update(dt);
   }
 
+  /// Column count and SWITCH space follow the active unit (4 clusters, or 6 servers).
+  void _syncSlots() {
+    final l = layout;
+    l.slots = frame.maxClusters;
+    l.topInset = frame.switchTok != null ? 16 * l.s : 0;
+  }
+
   /// Hit-test a point in game coordinates.
   RigTap? hit(Offset pt) {
+    _syncSlots();
     final l = layout;
+    if (frame.switchTok != null && l.switchBar.contains(pt)) return const KamusTap('switch');
     final n = frame.clusters.length;
     for (var i = 0; i < n; i++) {
       if (l.clusterSlot(i, n).contains(pt) || l.bufferSlot(i, n).contains(pt)) return ClusterTap(i);

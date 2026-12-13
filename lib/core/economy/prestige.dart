@@ -119,7 +119,10 @@ abstract final class Prestige {
       if (!c.unlocked || cs == null) continue;
       UpgradeId? best;
       var bestCost = double.infinity;
-      for (final id in Status.fixes(Status.of(cs))) {
+      final st = Status.of(cs);
+      final fx = Status.fixesFor(st, c);
+      // On a rack only the tighter of NIC and Switch helps.
+      for (final id in st == RigStatus.network ? fx.take(1) : fx) {
         if (!Costs.isAvailable(c, id)) continue;
         final price = Costs.upgradeCost(c, id, s.research);
         if (price <= s.cash && price < bestCost) {

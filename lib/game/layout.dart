@@ -102,12 +102,23 @@ class RigLayout {
   /// last one. Index == owned is a narrow dashed column right after the last cluster: the
   /// next socket, or the NPU once all 4 clusters exist.
   Rect clusterSlot(int i, int owned) {
-    final narrowW = 20 * s;
-    final g = 5 * s;
-    final w = (clusters.width - narrowW - 4 * g) / 4;
-    if (i < owned) return Rect.fromLTWH(clusters.left + i * (w + g), clusters.top, w, clusters.height);
-    return Rect.fromLTWH(clusters.left + owned * (w + g), clusters.top, narrowW, clusters.height);
+    final narrowW = (slots > 4 ? 14 : 20) * s;
+    final g = (slots > 4 ? 3 : 5) * s;
+    final w = (clusters.width - narrowW - slots * g) / slots;
+    final top = clusters.top + topInset;
+    final h = clusters.height - topInset;
+    if (i < owned) return Rect.fromLTWH(clusters.left + i * (w + g), top, w, h);
+    return Rect.fromLTWH(clusters.left + owned * (w + g), top, narrowW, h);
   }
+
+  /// Column count the cluster area is laid out for (4 on chips, 6 servers in a rack).
+  int slots = 4;
+
+  /// Space reserved above the columns (the rack SWITCH bar).
+  double topInset = 0;
+
+  /// SWITCH bar above the server columns (Server Rack only).
+  Rect get switchBar => Rect.fromLTWH(clusters.left, clusters.top, clusters.width, topInset - 3 * s);
 
   /// Buffer strip under cluster [i].
   Rect bufferSlot(int i, int owned) {

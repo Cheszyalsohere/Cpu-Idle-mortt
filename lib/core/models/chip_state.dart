@@ -15,6 +15,7 @@ class ChipState {
     this.psuLv = 0,
     this.npuLv = 0,
     this.vramLv = 0,
+    this.switchLv = 0,
     this.contractIndex = 0,
     this.contractProgress = 0,
     List<int?>? jobChoices,
@@ -35,6 +36,9 @@ class ChipState {
 
   /// Shared VRAM pool level (GPU Board only).
   int vramLv;
+
+  /// Top-of-rack switch level (Server Rack only).
+  int switchLv;
 
   /// 0..9 = active job step, 10 = all jobs done.
   int contractIndex;
@@ -71,6 +75,7 @@ class ChipState {
         psuLv: psuLv,
         npuLv: npuLv,
         vramLv: vramLv,
+        switchLv: switchLv,
         contractIndex: contractIndex,
         contractProgress: contractProgress,
         jobChoices: List.of(jobChoices),
@@ -90,6 +95,7 @@ class ChipState {
         'psuLv': psuLv,
         'npuLv': npuLv,
         'vramLv': vramLv,
+        'switchLv': switchLv,
         'contractIndex': contractIndex,
         'contractProgress': contractProgress,
         'jobChoices': jobChoices,
@@ -114,6 +120,7 @@ class ChipState {
       psuLv: i('psuLv'),
       npuLv: i('npuLv'),
       vramLv: i('vramLv'),
+      switchLv: i('switchLv'),
       contractIndex: i('contractIndex'),
       contractProgress: (j['contractProgress'] as num? ?? 0).toDouble(),
       jobChoices: (choices != null && choices.length == Balance.jobsPerChip) ? choices : null,

@@ -21,6 +21,8 @@ abstract final class Costs {
       UpgradeId.psu => c.psuLv,
       UpgradeId.uplink => c.uplinkLv,
       UpgradeId.queue => c.queueLv,
+      UpgradeId.nic => cl.nicLv,
+      UpgradeId.netSwitch => c.switchLv,
       UpgradeId.npu => c.npuLv,
     };
   }
@@ -29,15 +31,30 @@ abstract final class Costs {
   static bool clusterScoped(ChipState c, UpgradeId id) =>
       Upgrades.def(id).scope == UpgradeScope.cluster && !(id == UpgradeId.memory && c.node.sharedVram);
 
+  /// Max level of an upgrade on this node (cores and cluster count depend on the node).
+  static int? maxLevel(ChipState c, UpgradeId id) => switch (id) {
+        UpgradeId.cores => c.spec.maxCores - Balance.startCores,
+        UpgradeId.clusterSlot => c.spec.maxClusters - 1,
+        _ => Upgrades.def(id).maxLevel,
+      };
+
+  /// Whether this upgrade exists on this node at all.
+  static bool applies(ChipState c, UpgradeId id) => switch (id) {
+        UpgradeId.nic || UpgradeId.netSwitch => c.node.hasNetwork,
+        UpgradeId.npu => !c.node.isLocation,
+        _ => true,
+      };
+
   static bool isMaxed(ChipState c, UpgradeId id) {
-    final max = Upgrades.def(id).maxLevel;
+    final max = maxLevel(c, id);
     return max != null && level(c, id) >= max;
   }
 
   /// Whether the upgrade can be bought at all right now (ignoring cash).
   static bool isAvailable(ChipState c, UpgradeId id) {
     if (!c.unlocked || isMaxed(c, id)) return false;
-    if (id == UpgradeId.npu) return !c.node.isLocation && c.clusters.length >= Balance.maxClusters;
+    if (!applies(c, id)) return false;
+    if (id == UpgradeId.npu) return c.clusters.length >= c.spec.maxClusters;
     return true;
   }
 

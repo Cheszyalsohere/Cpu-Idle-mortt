@@ -42,6 +42,10 @@ abstract final class Actions {
         c.uplinkLv++;
       case UpgradeId.queue:
         c.queueLv++;
+      case UpgradeId.nic:
+        cl.nicLv++;
+      case UpgradeId.netSwitch:
+        c.switchLv++;
       case UpgradeId.npu:
         c.npuLv++;
     }
