@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/balance.dart';
@@ -261,6 +262,13 @@ class GameController extends Notifier<GameView> {
     _bug.take();
     _changed(persist: false);
     return BugBounty.bounty(state.incomePerSec);
+  }
+
+  /// Tests: make the bug icon appear now.
+  @visibleForTesting
+  void debugShowBug() {
+    _bug.showNow();
+    _changed(persist: false);
   }
 
   void claimBug(double bounty) {

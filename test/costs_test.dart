@@ -35,7 +35,8 @@ void main() {
     final s = GameState.newGame();
     for (final n in NodeType.values) {
       final c = s.chips[n.index];
-      expect(Costs.upgradeCost(c, UpgradeId.queue, s.research), closeTo(25 * Balance.spec(n).costMult, 1e-6));
+      expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * Balance.spec(n).costMult, 1e-6));
+      expect(Costs.isAvailable(c, UpgradeId.queue), isFalse, reason: 'Antrean is part of Uplink now');
     }
   });
 

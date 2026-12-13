@@ -103,7 +103,7 @@ abstract final class Pipeline {
       (1 + r.effect(ResearchId.admissionControl)) *
       crew;
 
-  static int queueCap(ChipState c) => Balance.queueBase + Balance.queueStep * c.queueLv;
+  static int queueCap(ChipState c) => Balance.queueBase + Balance.queueStep * c.uplinkLv;
 
   static int fanCount(ChipState c) => math.min(Balance.baseFans + c.fanLv, Balance.maxFans);
 

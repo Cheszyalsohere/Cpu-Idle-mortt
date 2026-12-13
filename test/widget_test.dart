@@ -27,6 +27,23 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
   }
 
+  testWidgets('bug bounty: tap the bug icon, then FIX pays and closes', (tester) async {
+    final container = await boot(tester);
+    final ctl = container.read(gameProvider.notifier);
+    ctl.debugShowBug();
+    await tester.pump(const Duration(milliseconds: 200));
+    final before = container.read(gameProvider).s.cash;
+    await tester.tap(find.byIcon(Icons.bug_report_outlined).first);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('BUG KETEMU'), findsOneWidget);
+    await tester.tap(find.text('FIX'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    expect(find.text('BUG KETEMU'), findsNothing);
+    expect(container.read(gameProvider).s.cash, greaterThanOrEqualTo(before + 500));
+    await tester.pump(const Duration(seconds: 3)); // let the toast finish
+  });
+
   testWidgets('rig HUD shows and buying an upgrade spends cash', (tester) async {
     final container = await boot(tester);
     for (final label in ['Toko', 'Misi', 'Lab', 'Koleksi', 'Global', 'COMPUTE', 'THERMAL', 'INGRESS', 'CORES']) {

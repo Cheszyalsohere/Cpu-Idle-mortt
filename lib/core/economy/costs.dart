@@ -45,6 +45,7 @@ abstract final class Costs {
   static bool applies(ChipState c, UpgradeId id) => switch (id) {
         UpgradeId.nic || UpgradeId.netSwitch => c.node.hasNetwork,
         UpgradeId.npu => !c.node.isLocation,
+        UpgradeId.queue => false, // merged into Uplink
         UpgradeId.fan || UpgradeId.radiator => !c.node.isHall,
         UpgradeId.chiller || UpgradeId.solar || UpgradeId.battery => c.node.isHall,
         _ => true,

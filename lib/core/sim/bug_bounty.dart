@@ -37,6 +37,9 @@ class BugBounty {
   /// The icon was tapped: hide it and plan the next one.
   void take() => _schedule();
 
+  /// Show a bug right now (tests).
+  void showNow() => _visibleLeft = Balance.bugVisibleSeconds;
+
   static double bounty(double incomePerSec) =>
       math.max(Balance.bugMinBounty, incomePerSec * Balance.bugBountySeconds);
 }

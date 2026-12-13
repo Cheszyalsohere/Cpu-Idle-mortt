@@ -111,7 +111,7 @@ abstract final class Preview {
             UpgradeId.solar,
             UpgradeId.battery,
           ],
-        UpgradeTab.ingress => const [UpgradeId.uplink, UpgradeId.memory, UpgradeId.queue],
+        UpgradeTab.ingress => const [UpgradeId.uplink, UpgradeId.memory],
         UpgradeTab.network => const [UpgradeId.nic, UpgradeId.netSwitch],
         UpgradeTab.npu => const [UpgradeId.npu],
       };

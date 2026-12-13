@@ -35,7 +35,7 @@ abstract final class Goals {
     GoalDef(GoalKind.buyUpgrade, 3, upgrade: UpgradeId.memory),
     GoalDef(GoalKind.incomePerMin, 200),
     GoalDef(GoalKind.startResearch, 1),
-    GoalDef(GoalKind.buyUpgrade, 2, upgrade: UpgradeId.queue),
+    GoalDef(GoalKind.buyUpgrade, 2, upgrade: UpgradeId.uplink),
     GoalDef(GoalKind.finishJobs, 3),
     GoalDef(GoalKind.incomePerMin, 2000),
     GoalDef(GoalKind.chipsBuilt, 2),

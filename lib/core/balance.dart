@@ -297,7 +297,8 @@ abstract final class Balance {
 
   // --- 6.2 queue ---
   static const queueBase = 8;
-  static const queueStep = 4;
+  /// Uplink and Antrean are one upgrade: every Uplink level also adds this many queue slots.
+  static const queueStep = 1;
 
   // --- 6.3 money / jobs ---
   static const jobCompletionBonusSeconds = 120.0;

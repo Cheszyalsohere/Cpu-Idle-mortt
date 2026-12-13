@@ -213,7 +213,11 @@ class _BenchModal extends ConsumerWidget {
             sub: best > 0 ? '${s.chips[s.bestMinuteChip.clamp(0, s.chips.length - 1)].node.label}$when' : 'belum ada',
           ),
           line('LAB PRICING', '×${lab.toStringAsFixed(2)}'),
-        line('MODEL v${s.prestige.modelVersion}', '×${Prestige.incomeMult(s).toStringAsFixed(2)}', sub: 'Model Scale'),
+          line(
+            'MODEL v${s.prestige.modelVersion}',
+            '×${Prestige.incomeMult(s).toStringAsFixed(2)}',
+            sub: 'Model Scale',
+          ),
           line(
             'MODEL CARDS',
             '×${Cards.modelCardMult(s).toStringAsFixed(2)}',
@@ -284,6 +288,7 @@ class _BlinkingBug extends ConsumerStatefulWidget {
 
 class _BlinkingBugState extends ConsumerState<_BlinkingBug> with SingleTickerProviderStateMixin {
   late final AnimationController _blink;
+  bool _tapped = false;
 
   @override
   void initState() {
@@ -306,6 +311,8 @@ class _BlinkingBugState extends ConsumerState<_BlinkingBug> with SingleTickerPro
       label: 'Bug ketemu',
       child: GestureDetector(
         onTap: () {
+          if (_tapped) return; // one popup per bug, even on a fast double tap
+          _tapped = true;
           final bounty = ref.read(gameProvider.notifier).tapBug();
           showBugModal(context, ref, bounty);
         },
@@ -329,65 +336,69 @@ class _BlinkingBugState extends ConsumerState<_BlinkingBug> with SingleTickerPro
   }
 }
 
-Future<void> showBugModal(BuildContext context, WidgetRef ref, double bounty) =>
-    showRigDialog<void>(context, ref, (ctx) {
-      final c = ctx.rig;
-      final sc = ctx.sc;
-      return RigModal(
-        title: 'BUG KETEMU',
-        color: c.danger,
-        showOk: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 72 * sc,
-                height: 72 * sc,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: c.danger.withValues(alpha: 0.18),
-                  border: Border.all(color: c.danger, width: 2),
-                ),
-                child: Icon(Icons.bug_report_outlined, size: 38 * sc, color: c.danger),
+/// The bug icon is gone from the tree as soon as it is tapped, so its `ref` dies with it:
+/// grab the controller now and use that inside the dialog.
+Future<void> showBugModal(BuildContext context, WidgetRef ref, double bounty) {
+  final ctl = ref.read(gameProvider.notifier);
+  return showRigDialog<void>(context, ref, (ctx) {
+    final c = ctx.rig;
+    final sc = ctx.sc;
+    return RigModal(
+      title: 'BUG KETEMU',
+      color: c.danger,
+      showOk: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 72 * sc,
+              height: 72 * sc,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: c.danger.withValues(alpha: 0.18),
+                border: Border.all(color: c.danger, width: 2),
               ),
+              child: Icon(Icons.bug_report_outlined, size: 38 * sc, color: c.danger),
             ),
-            SizedBox(height: 10 * sc),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '+${Fmt.money(bounty)}',
-                style: Tokens.mono(size: 34 * sc, color: c.money, weight: FontWeight.w800),
-              ),
+          ),
+          SizedBox(height: 10 * sc),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '+${Fmt.money(bounty)}',
+              style: Tokens.mono(size: 34 * sc, color: c.money, weight: FontWeight.w800),
             ),
-            const Center(child: Caps('BOUNTY')),
-            SizedBox(height: 4 * sc),
-            Text(
-              '15 menit income semua chip.',
-              textAlign: TextAlign.center,
-              style: Tokens.ui(size: 11 * sc, color: c.textMuted),
+          ),
+          const Center(child: Caps('BOUNTY')),
+          SizedBox(height: 4 * sc),
+          Text(
+            '15 menit income semua chip.',
+            textAlign: TextAlign.center,
+            style: Tokens.ui(size: 11 * sc, color: c.textMuted),
+          ),
+          SizedBox(height: 14 * sc),
+          BuyButton(
+            label: 'FIX',
+            icon: Icons.build_outlined,
+            enabled: true,
+            height: 44,
+            onTap: () {
+              ctl.claimBug(bounty);
+              showToast(ctx, '+${Fmt.money(bounty)} bounty masuk', accent: c.money);
+              Navigator.of(ctx).pop();
+              return false;
+            },
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'ABAIKAN',
+              style: Tokens.mono(size: 11 * sc, color: c.textMuted, weight: FontWeight.w600),
             ),
-            SizedBox(height: 14 * sc),
-            BuyButton(
-              label: 'FIX',
-              icon: Icons.build_outlined,
-              enabled: true,
-              height: 44,
-              onTap: () {
-                ref.read(gameProvider.notifier).claimBug(bounty);
-                showToast(ctx, '+${Fmt.money(bounty)} bounty masuk', accent: c.money);
-                Navigator.of(ctx).pop();
-                return false;
-              },
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(
-                'ABAIKAN',
-                style: Tokens.mono(size: 11 * sc, color: c.textMuted, weight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-      );
-    });
+          ),
+        ],
+      ),
+    );
+  });
+}

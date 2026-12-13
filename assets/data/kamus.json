@@ -14,7 +14,7 @@
   "group": "ingress",
   "name": "Uplink",
   "riskLabel": "KALAU NGGAK DI-UPGRADE",
-  "game": "Batas berapa request per detik yang boleh masuk ke rig.",
+  "game": "Gerbang masuk rig: batas berapa request per detik yang boleh masuk, sekaligus jumlah slot antrean. Tiap level Uplink nambah req/s dan 1 slot antrean.",
   "real": "Kapasitas jaringan (Gbps) antara server dan internet. Kalau \"pipa\"-nya kecil, data numpuk di jaringan sebelum sempat sampai ke server.",
   "risk": "Request di atas batas langsung DITOLAK. Core dan billing lu kerja di bawah kapasitas.",
   "tip": "Upgrade ini baru kerasa kalau Compute lu udah longgar."
@@ -23,11 +23,11 @@
   "id": "queue",
   "group": "ingress",
   "name": "Antrean",
-  "riskLabel": "KALAU NGGAK DI-UPGRADE",
-  "game": "Tempat request nunggu sebelum diproses core. Angka 17/29 artinya 17 slot terisi dari 29.",
+  "riskLabel": "KALAU DIABAIKAN",
+  "game": "Tempat request nunggu sebelum diproses core. Angka 17/29 artinya 17 slot terisi dari 29. Slotnya nambah tiap lu upgrade Uplink.",
   "real": "Buffer atau queue (misalnya backlog koneksi server, atau message queue kayak RabbitMQ dan Kafka) yang nahan lonjakan trafik sebentar biar nggak langsung ditolak.",
   "risk": "Antrean penuh → request baru DITOLAK. Di dunia nyata ini muncul sebagai error 503 Service Unavailable. Duit dari request itu hilang.",
-  "tip": "Antrean cuma nolong lonjakan sesaat. Kalau penuh terus, akar masalahnya di Compute, bukan di antrean."
+  "tip": "Antrean cuma nolong lonjakan sesaat. Kalau penuh terus, akar masalahnya di Compute, bukan di Uplink."
  },
  {
   "id": "loadbalancer",

@@ -261,7 +261,7 @@ String unitLabel(PreviewUnit u, UpgradeId id) => switch (u) {
     _ => 'kapasitas daya',
   },
   PreviewUnit.wattHours => 'isi baterai',
-  PreviewUnit.reqPerSec => 'req/s masuk',
+  PreviewUnit.reqPerSec => id == UpgradeId.uplink ? 'req/s · +${Balance.queueStep} antrean' : 'req/s masuk',
   PreviewUnit.tokPerSec => 'tok/s',
   PreviewUnit.slots => 'slot antrean',
 };

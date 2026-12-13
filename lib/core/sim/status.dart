@@ -45,7 +45,7 @@ abstract final class Status {
         RigStatus.memory => const [UpgradeId.memory],
         RigStatus.network => const [UpgradeId.nic, UpgradeId.netSwitch],
         RigStatus.npu => const [UpgradeId.npu],
-        RigStatus.queue => const [UpgradeId.queue],
+        RigStatus.queue => const [UpgradeId.uplink],
         RigStatus.ingress => const [UpgradeId.uplink],
         RigStatus.balance => const [],
       };
@@ -79,7 +79,7 @@ abstract final class Status {
         RigStatus.thermal => 'Chip kepanasan dan throttle. Tambah Fan/Radiator.',
         RigStatus.network => 'Data antar-server macet. Upgrade NIC atau Switch.',
         RigStatus.npu => 'Kerjaan tensor numpuk. Upgrade NPU.',
-        RigStatus.queue => 'Antrean penuh, request ditolak. Upgrade Antrean.',
+        RigStatus.queue => 'Antrean penuh, request ditolak. Upgrade Uplink (nambah slot antrean).',
         RigStatus.drops => 'Buffer cluster penuh, token kebuang. Tambah core, clock, atau cluster.',
       };
 
