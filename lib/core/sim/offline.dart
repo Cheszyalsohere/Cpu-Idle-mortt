@@ -99,8 +99,14 @@ abstract final class Offline {
   /// Earnings are moved from cash into `s.pendingOffline` until claimed.
   static OfflineResult catchUp(GameState s, int nowMs) {
     final elapsed = (nowMs - s.lastSeenMs) / 1000.0;
+    final from = s.lastSeenMs;
     s.lastSeenMs = nowMs;
-    if (elapsed <= 0) return OfflineResult.none; // clock moved back: ignore
+    if (elapsed <= 0) {
+      s.clockMs = nowMs.toDouble();
+      return OfflineResult.none; // clock moved back: ignore
+    }
+    // The sim clock walks from when the app was left, so night and day fall at the right hours.
+    s.clockMs = from.toDouble();
 
     final cap = Prestige.offlineCapSeconds(s);
     final total = math.min(elapsed, cap);

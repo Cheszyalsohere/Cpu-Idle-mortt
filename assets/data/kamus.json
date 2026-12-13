@@ -231,5 +231,38 @@
   "real": "Game idle nggak benar-benar jalan di background. Waktu app dibuka lagi, game menghitung selisih waktu dan mensimulasikan apa yang terjadi selama itu.",
   "risk": "Lewat batas jam offline, sisa waktunya nggak dihitung.",
   "tip": "Buka app minimal sekali tiap 8 jam biar nggak ada waktu kebuang."
+ },
+ {
+  "id": "solar",
+  "group": "power",
+  "name": "Solar",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Panel surya di atap Data Hall. Ngasih listrik cuma siang (06:00–18:00), paling kuat jam 12, nol waktu malam. Kelebihannya ngecas Battery.",
+  "real": "Panel surya ngubah cahaya matahari jadi listrik. Outputnya ngikutin posisi matahari dan cuaca, jadi data center yang pakai surya biasanya tetap butuh jaringan listrik atau baterai.",
+  "risk": "Siang lu nyedot Grid doang, dan Battery nggak pernah keisi buat malam.",
+  "tip": "Solar + Battery itu pasangan. Solar tanpa Battery cuma nolong siang.",
+  "verify": true
+ },
+ {
+  "id": "battery",
+  "group": "power",
+  "name": "Battery",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Nyimpen kelebihan listrik Solar waktu siang, terus dipakai kalau Grid + Solar nggak cukup, biasanya malam.",
+  "real": "Banyak data center pakai baterai (UPS atau battery energy storage) buat nahan beban waktu listrik turun, dan sebagian juga buat geser pemakaian ke jam yang lebih murah.",
+  "risk": "Malam, solar mati dan rig cuma kebagian Grid. Sebagian rack mati (brownout) dan income anjlok.",
+  "tip": "Liat status GRID malam-malam. Kalau sering muncul, tambah Battery atau Grid.",
+  "verify": true
+ },
+ {
+  "id": "chiller",
+  "group": "thermal",
+  "name": "Chiller",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Pendingin gedung Data Hall, gantiin Fan dan Radiator. Kapasitasnya turun 2% tiap derajat udara luar di atas 25°, jadi siang paling berat.",
+  "real": "Chiller mendinginkan air yang dialirkan ke ruang server. Makin panas udara luar, makin susah chiller buang panas, jadi efisiensinya turun waktu siang yang terik.",
+  "risk": "Siang panas, chiller kewalahan, dan semua rack throttle bareng.",
+  "tip": "Kalau status CHILLER muncul di siang hari, upgrade Chiller, bukan Grid.",
+  "verify": true
  }
 ]

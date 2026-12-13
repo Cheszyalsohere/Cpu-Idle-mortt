@@ -40,7 +40,7 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
-      final i = Preview.tab(tab).indexOf(id);
+      final i = Preview.tabFor(tab, ref.read(gameProvider).s.chips[ref.read(gameProvider).s.activeChip]).indexOf(id);
       final to = (i * (cardW + gap)).clamp(0.0, _scroll.position.maxScrollExtent);
       _scroll.animateTo(to, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     });
@@ -61,7 +61,7 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
     final hotTab = Status.tabOf(v.status);
     final fixes = Status.fixesFor(v.status, chip);
     final badged = fixes.where((id) => !Preview.of(v.s, v.s.activeChip, id).maxed).firstOrNull;
-    final ids = Preview.tab(_tab);
+    final ids = Preview.tabFor(_tab, chip);
     // Three cards visible at once, as in the reference.
     final cardW = (MediaQuery.sizeOf(context).width - 24 * sc - 2 * 8 * sc) / 3;
     ref.listen(upgradeFocusProvider, (_, id) {
@@ -227,6 +227,9 @@ String upgradeName(UpgradeId id) => switch (id) {
   UpgradeId.fan => 'FAN',
   UpgradeId.radiator => 'RADIATOR',
   UpgradeId.psu => 'PSU',
+  UpgradeId.chiller => 'CHILLER',
+  UpgradeId.solar => 'SOLAR',
+  UpgradeId.battery => 'BATTERY',
   UpgradeId.uplink => 'UPLINK',
   UpgradeId.memory => 'MEMORY',
   UpgradeId.queue => 'ANTREAN',
@@ -240,6 +243,7 @@ String formatPreview(double v, PreviewUnit u) => switch (u) {
   PreviewUnit.ghz => v.toStringAsFixed(2),
   PreviewUnit.celsius => '${v.round()}°',
   PreviewUnit.watts => Fmt.watts(v),
+  PreviewUnit.wattHours => '${Fmt.watts(v)}h',
   PreviewUnit.reqPerSec || PreviewUnit.tokPerSec => Fmt.compact(v),
 };
 
@@ -251,7 +255,12 @@ String unitLabel(PreviewUnit u, UpgradeId id) => switch (u) {
   },
   PreviewUnit.ghz => 'GHz',
   PreviewUnit.celsius => 'limit suhu',
-  PreviewUnit.watts => 'kapasitas daya',
+  PreviewUnit.watts => switch (id) {
+    UpgradeId.chiller => 'buang panas (25°)',
+    UpgradeId.solar => 'puncak siang',
+    _ => 'kapasitas daya',
+  },
+  PreviewUnit.wattHours => 'isi baterai',
   PreviewUnit.reqPerSec => 'req/s masuk',
   PreviewUnit.tokPerSec => 'tok/s',
   PreviewUnit.slots => 'slot antrean',
@@ -327,7 +336,11 @@ class _UpgradeCard extends StatelessWidget {
                       child: Text(
                         p.id == UpgradeId.clusterSlot
                             ? '+ ${node.unitName}'
-                            : (p.id == UpgradeId.memory && node.sharedVram ? 'VRAM' : upgradeName(p.id)),
+                            : (p.id == UpgradeId.memory && node.sharedVram
+                                ? 'VRAM'
+                                : p.id == UpgradeId.psu && node.isHall
+                                ? 'GRID'
+                                : upgradeName(p.id)),
                         style: Tokens.ui(size: 12 * sc, color: c.text, weight: FontWeight.w800, letterSpacing: 0.6),
                       ),
                     ),

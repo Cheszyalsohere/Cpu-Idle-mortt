@@ -28,6 +28,8 @@ abstract final class Status {
 
   /// [fixes] ordered for this chip: on a rack the tighter of NIC and Switch comes first.
   static List<UpgradeId> fixesFor(RigStatus s, ChipState c) {
+    if (c.node.isHall && s == RigStatus.power) return const [UpgradeId.psu, UpgradeId.solar, UpgradeId.battery];
+    if (c.node.isHall && s == RigStatus.thermal) return const [UpgradeId.chiller];
     if (s != RigStatus.network) return fixes(s);
     final nic = c.clusters.fold(0.0, (a, cl) => a + Pipeline.nicTok(cl));
     return Pipeline.switchTok(c) < nic
@@ -49,6 +51,8 @@ abstract final class Status {
       };
 
   static String label(RigStatus s, [NodeType? node]) => switch (s) {
+        RigStatus.power when node?.isHall ?? false => 'GRID',
+        RigStatus.thermal when node?.isHall ?? false => 'CHILLER',
         RigStatus.memory when node?.sharedVram ?? false => 'VRAM',
         RigStatus.balance => 'BALANCE',
         RigStatus.ingress => 'INGRESS',
@@ -64,6 +68,8 @@ abstract final class Status {
 
   /// One-line advice shown when the chip is tapped (6.12).
   static String advice(RigStatus s, [NodeType? node]) => switch (s) {
+        RigStatus.power when node?.isHall ?? false => 'Listrik gedung kurang. Upgrade Grid, Solar, atau Battery buat malam.',
+        RigStatus.thermal when node?.isHall ?? false => 'Chiller kewalahan, apalagi siang. Upgrade Chiller.',
         RigStatus.memory when node?.sharedVram ?? false => 'GPU nunggu data dari VRAM. Upgrade VRAM.',
         RigStatus.balance => 'Rig seimbang. Tambah user lewat Jobs.',
         RigStatus.ingress => 'Request ditolak di pintu masuk. Upgrade Uplink.',
@@ -79,6 +85,8 @@ abstract final class Status {
 
   /// Kamus entry opened on long-press.
   static String kamusId(RigStatus s, [NodeType? node]) => switch (s) {
+        RigStatus.power when node?.isHall ?? false => 'battery',
+        RigStatus.thermal when node?.isHall ?? false => 'chiller',
         RigStatus.memory when node?.sharedVram ?? false => 'vram',
         RigStatus.balance => 'bottleneck',
         RigStatus.ingress => 'uplink',

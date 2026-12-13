@@ -42,6 +42,12 @@ abstract final class Actions {
         c.uplinkLv++;
       case UpgradeId.queue:
         c.queueLv++;
+      case UpgradeId.chiller:
+        c.chillerLv++;
+      case UpgradeId.solar:
+        c.solarLv++;
+      case UpgradeId.battery:
+        c.batteryLv++;
       case UpgradeId.nic:
         cl.nicLv++;
       case UpgradeId.netSwitch:

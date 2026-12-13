@@ -79,6 +79,9 @@ class GreedyBot {
       UpgradeId.memory,
       UpgradeId.nic,
       UpgradeId.netSwitch,
+      UpgradeId.chiller,
+      UpgradeId.solar,
+      UpgradeId.battery,
     ];
     for (var i = 0; i < s.chips.length; i++) {
       final c = s.chips[i];

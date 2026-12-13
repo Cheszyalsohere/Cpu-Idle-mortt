@@ -161,6 +161,7 @@ class GameController extends Notifier<GameView> {
       return;
     }
     final dt = wall.clamp(_dt, Balance.onlineGapSeconds);
+    _s.clockMs = now - dt * 1000; // step advances it to now
     final snap = Simulator.step(_s, dt);
     _s.lastSeenMs = now;
     _bench.add(_s, snap, dt, now);

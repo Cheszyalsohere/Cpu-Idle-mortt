@@ -66,6 +66,11 @@ abstract final class Jobs {
       'Gelora Liga', 'Halo Kota', 'Intan Asuransi', 'Jala Nelayan', 'Kompas Peta', 'Lentera Sekolah',
       'Mega Pasar', 'Nusa Energi',
     ],
+    NodeType.hall: [
+      'Awan Nasional', 'Bumi Riset', 'Cahaya Media', 'Delta Bank', 'Ekspres Logistik', 'Fondasi Kesehatan',
+      'Garuda Sains', 'Hutan Data', 'Ibu Kota Pintar', 'Jagat Bahasa', 'Kelana Mobil', 'Langit Cuaca',
+      'Mercu Energi', 'Nadi Bangsa',
+    ],
   };
 
   static List<JobStep> path(NodeType node) {

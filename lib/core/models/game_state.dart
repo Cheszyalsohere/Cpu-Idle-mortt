@@ -43,12 +43,14 @@ class GameState {
     this.pendingOfflineSeconds = 0,
     this.pendingOfflineTokens = 0,
     this.lastSeenMs = 0,
+    double? clockMs,
     this.saveVersion = currentSaveVersion,
   }) : boostRemaining = boostRemaining ?? {},
        research = research ?? ResearchState(),
        collection = collection ?? CollectionState(),
        prestige = prestige ?? PrestigeState(),
-       stress = stress ?? StressState();
+       stress = stress ?? StressState(),
+       clockMs = clockMs ?? lastSeenMs.toDouble();
 
   static const currentSaveVersion = 1;
 
@@ -57,6 +59,7 @@ class GameState {
       for (final n in NodeType.values) ChipState(node: n, unlocked: n == NodeType.n7, clusters: [ClusterState()]),
     ],
     lastSeenMs: nowMs,
+    clockMs: nowMs.toDouble(),
   );
 
   double cash;
@@ -92,6 +95,10 @@ class GameState {
   double pendingOfflineTokens;
 
   int lastSeenMs;
+
+  /// Simulated wall clock (ms since epoch). Advances by dt in every Simulator.step, so the
+  /// Data Hall's sun and outside temperature follow the right hour online and offline.
+  double clockMs;
   int saveVersion;
 
   bool boostActive(BoostType t) => (boostRemaining[t] ?? 0) > 0;
@@ -123,6 +130,7 @@ class GameState {
     pendingOfflineSeconds: pendingOfflineSeconds,
     pendingOfflineTokens: pendingOfflineTokens,
     lastSeenMs: lastSeenMs,
+    clockMs: clockMs,
     saveVersion: saveVersion,
   );
 
@@ -148,6 +156,7 @@ class GameState {
     'pendingOfflineSeconds': pendingOfflineSeconds,
     'pendingOfflineTokens': pendingOfflineTokens,
     'lastSeenMs': lastSeenMs,
+    'clockMs': clockMs,
   };
 
   /// Parses a save of any known version (migrating first).
@@ -180,6 +189,7 @@ class GameState {
       pendingOfflineSeconds: d('pendingOfflineSeconds'),
       pendingOfflineTokens: d('pendingOfflineTokens'),
       lastSeenMs: (j['lastSeenMs'] as num? ?? 0).toInt(),
+      clockMs: (j['clockMs'] as num? ?? j['lastSeenMs'] as num? ?? 0).toDouble(),
       saveVersion: GameState.currentSaveVersion,
     );
   }

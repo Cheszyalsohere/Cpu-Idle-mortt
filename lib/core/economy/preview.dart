@@ -1,13 +1,14 @@
 // "value → next value" numbers for upgrade cards. Pure Dart.
 
 import '../balance.dart';
+import '../models/chip_state.dart';
 import '../models/game_state.dart';
 import '../models/upgrade.dart';
 import '../sim/pipeline.dart';
 import 'actions.dart';
 import 'costs.dart';
 
-enum PreviewUnit { count, ghz, celsius, watts, reqPerSec, tokPerSec, slots }
+enum PreviewUnit { count, ghz, celsius, watts, wattHours, reqPerSec, tokPerSec, slots }
 
 class UpgradePreview {
   const UpgradePreview({
@@ -61,6 +62,8 @@ abstract final class Preview {
   static PreviewUnit _unit(UpgradeId id) => switch (id) {
         UpgradeId.cores || UpgradeId.clusterSlot || UpgradeId.fan => PreviewUnit.count,
         UpgradeId.clock => PreviewUnit.ghz,
+        UpgradeId.chiller || UpgradeId.solar => PreviewUnit.watts,
+        UpgradeId.battery => PreviewUnit.wattHours,
         UpgradeId.radiator => PreviewUnit.celsius,
         UpgradeId.psu => PreviewUnit.watts,
         UpgradeId.uplink => PreviewUnit.reqPerSec,
@@ -82,6 +85,9 @@ abstract final class Preview {
       UpgradeId.uplink => cap.uplinkCap,
       UpgradeId.memory => c.node.sharedVram ? Pipeline.vramTok(c, s) : cap.clusters[cl].hbmTok,
       UpgradeId.queue => Pipeline.queueCap(c).toDouble(),
+      UpgradeId.chiller => Pipeline.chillerW(c),
+      UpgradeId.solar => Pipeline.solarPeakW(c),
+      UpgradeId.battery => Pipeline.batteryCapWs(c) / 3600,
       UpgradeId.nic => Pipeline.nicTok(c.selected),
       UpgradeId.netSwitch => Pipeline.switchTok(c),
       UpgradeId.npu => cap.npuTok,
@@ -89,9 +95,22 @@ abstract final class Preview {
   }
 
   /// Upgrade ids shown on a tab, in card order.
+  /// Upgrade ids on a tab for chip [c] (only those that exist on its node).
+  static List<UpgradeId> tabFor(UpgradeTab t, ChipState c) => [
+        for (final id in tab(t))
+          if (Costs.applies(c, id)) id,
+      ];
+
   static List<UpgradeId> tab(UpgradeTab t) => switch (t) {
         UpgradeTab.compute => const [UpgradeId.cores, UpgradeId.clock, UpgradeId.clusterSlot],
-        UpgradeTab.thermal => const [UpgradeId.fan, UpgradeId.radiator, UpgradeId.psu],
+        UpgradeTab.thermal => const [
+            UpgradeId.fan,
+            UpgradeId.radiator,
+            UpgradeId.chiller,
+            UpgradeId.psu,
+            UpgradeId.solar,
+            UpgradeId.battery,
+          ],
         UpgradeTab.ingress => const [UpgradeId.uplink, UpgradeId.memory, UpgradeId.queue],
         UpgradeTab.network => const [UpgradeId.nic, UpgradeId.netSwitch],
         UpgradeTab.npu => const [UpgradeId.npu],

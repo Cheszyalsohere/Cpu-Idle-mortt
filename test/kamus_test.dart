@@ -9,8 +9,8 @@ void main() {
   final kamus = Kamus.parse(File(kamusAsset).readAsStringSync());
 
   test('kamus.json has every entry from the spec, in known groups', () {
-    expect(kamus.entries, hasLength(23));
-    expect(kamus.entries.map((e) => e.id).toSet(), hasLength(23), reason: 'ids are unique');
+    expect(kamus.entries, hasLength(26));
+    expect(kamus.entries.map((e) => e.id).toSet(), hasLength(26), reason: 'ids are unique');
     for (final e in kamus.entries) {
       expect(Kamus.groups, contains(e.group), reason: e.id);
       for (final t in [e.name, e.riskLabel, e.game, e.real, e.risk, e.tip]) {

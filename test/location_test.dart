@@ -13,6 +13,8 @@ import 'package:silicon_rise/core/models/upgrade.dart';
 import 'package:silicon_rise/core/sim/pipeline.dart';
 import 'package:silicon_rise/core/sim/simulator.dart';
 import 'package:silicon_rise/core/sim/status.dart';
+import 'package:silicon_rise/core/sim/daylight.dart';
+import 'package:silicon_rise/core/sim/offline.dart';
 
 const gpu = 4;
 
@@ -28,6 +30,7 @@ GameState withGpu() {
 void main() {
   group('Server Rack', serverRackTests);
   group('Server Rack fixes', rackFixTests);
+  group('Data Hall', dataHallTests);
 
   test('GPU Board is the fifth node and a location', () {
     expect(NodeType.values[gpu], NodeType.gpu);
@@ -171,5 +174,95 @@ void rackFixTests() {
     expect(Status.fixesFor(RigStatus.network, c).first, UpgradeId.netSwitch);
     c.switchLv = 20;
     expect(Status.fixesFor(RigStatus.network, c).first, UpgradeId.nic);
+  });
+}
+
+/// Local midnight of a fixed day, so hours are the phone's local hours.
+double localMs(int hour) => DateTime(2026, 6, 1, hour).millisecondsSinceEpoch.toDouble();
+
+GameState withHall() {
+  final s = withRack();
+  s.chips[6].unlocked = true;
+  return s;
+}
+
+void dataHallTests() {
+  const hall = 6;
+
+  test('sun and outside temperature by hour', () {
+    expect(Daylight.sun(3), 0);
+    expect(Daylight.sun(20), 0);
+    expect(Daylight.sun(12), closeTo(1, 1e-9));
+    expect(Daylight.sun(9), closeTo(math.sin(math.pi / 4), 1e-9));
+    expect(Daylight.outsideTemp(15), closeTo(34, 1e-9));
+    expect(Daylight.outsideTemp(3), closeTo(18, 1e-9));
+    expect(Daylight.hour(localMs(14)), closeTo(14, 1e-9));
+  });
+
+  test('Data Hall: grid + solar by day, solar gone at night, chiller weaker in the afternoon', () {
+    final s = withHall();
+    final c = s.chips[hall];
+    expect(Costs.isAvailable(c, UpgradeId.fan), isFalse);
+    expect(Costs.isAvailable(c, UpgradeId.chiller), isTrue);
+    expect(Costs.isAvailable(s.chips[0], UpgradeId.solar), isFalse);
+    s.clockMs = localMs(12);
+    final noon = Pipeline.capacity(c, s, throttled: false);
+    expect(noon.solarW, closeTo(Balance.solarBaseW, 1e-6));
+    expect(noon.psuCap, closeTo(Pipeline.gridW(c) + Balance.solarBaseW, 1e-6));
+    s.clockMs = localMs(2);
+    final night = Pipeline.capacity(c, s, throttled: false);
+    expect(night.solarW, 0);
+    expect(night.psuCap, closeTo(Pipeline.gridW(c), 1e-6), reason: 'empty battery');
+    expect(night.coolingCap, greaterThan(noon.coolingCap), reason: 'cool night air');
+  });
+
+  test('battery charges from solar surplus and carries the night', () {
+    final s = withHall();
+    final c = s.chips[hall];
+    c.batteryLv = 4;
+    s.clockMs = localMs(10);
+    for (var i = 0; i < 6 * 60; i++) {
+      Simulator.step(s, 10);
+    }
+    expect(c.batteryWs, greaterThan(0));
+    final full = c.batteryWs;
+    // Into the night with more load than the grid alone.
+    c.clusters[0].cores = 8;
+    s.clockMs = localMs(22);
+    final cap = Pipeline.capacity(c, s, throttled: false);
+    expect(cap.watts, greaterThan(Pipeline.gridW(c)));
+    expect(cap.batteryW, greaterThan(0));
+    Simulator.step(s, 60);
+    expect(c.batteryWs, lessThan(full));
+  });
+
+  test('offline through a night matches online within 2%', () {
+    GameState make() {
+      final s = withHall();
+      final c = s.chips[hall];
+      c.clusters[0].cores = 6;
+      c.batteryLv = 3;
+      c.solarLv = 2;
+      c.uplinkLv = 40;
+      for (var i = 0; i < 4; i++) {
+        s.chips[i].unlocked = false;
+      }
+      s.chips[gpu].unlocked = false;
+      s.chips[5].unlocked = false;
+      s.lastSeenMs = localMs(16).toInt();
+      s.clockMs = localMs(16);
+      return s;
+    }
+
+    final online = make();
+    final cash0 = online.cash;
+    for (var i = 0; i < 8 * 3600; i++) {
+      Simulator.step(online, 1);
+    }
+    final offline = make();
+    Offline.catchUp(offline, localMs(24).toInt());
+    final a = online.cash - cash0, b = offline.pendingOffline;
+    expect(b, greaterThan(0));
+    expect((a - b).abs() / a, lessThan(0.02), reason: 'online $a vs offline $b');
   });
 }

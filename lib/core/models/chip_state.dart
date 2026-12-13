@@ -16,6 +16,10 @@ class ChipState {
     this.npuLv = 0,
     this.vramLv = 0,
     this.switchLv = 0,
+    this.chillerLv = 0,
+    this.solarLv = 0,
+    this.batteryLv = 0,
+    this.batteryWs = 0,
     this.contractIndex = 0,
     this.contractProgress = 0,
     List<int?>? jobChoices,
@@ -39,6 +43,12 @@ class ChipState {
 
   /// Top-of-rack switch level (Server Rack only).
   int switchLv;
+
+  /// Data Hall: chiller, solar and battery levels, and the battery charge in W·s.
+  int chillerLv;
+  int solarLv;
+  int batteryLv;
+  double batteryWs;
 
   /// 0..9 = active job step, 10 = all jobs done.
   int contractIndex;
@@ -76,6 +86,10 @@ class ChipState {
         npuLv: npuLv,
         vramLv: vramLv,
         switchLv: switchLv,
+        chillerLv: chillerLv,
+        solarLv: solarLv,
+        batteryLv: batteryLv,
+        batteryWs: batteryWs,
         contractIndex: contractIndex,
         contractProgress: contractProgress,
         jobChoices: List.of(jobChoices),
@@ -96,6 +110,10 @@ class ChipState {
         'npuLv': npuLv,
         'vramLv': vramLv,
         'switchLv': switchLv,
+        'chillerLv': chillerLv,
+        'solarLv': solarLv,
+        'batteryLv': batteryLv,
+        'batteryWs': batteryWs,
         'contractIndex': contractIndex,
         'contractProgress': contractProgress,
         'jobChoices': jobChoices,
@@ -121,6 +139,10 @@ class ChipState {
       npuLv: i('npuLv'),
       vramLv: i('vramLv'),
       switchLv: i('switchLv'),
+      chillerLv: i('chillerLv'),
+      solarLv: i('solarLv'),
+      batteryLv: i('batteryLv'),
+      batteryWs: (j['batteryWs'] as num? ?? 0).toDouble(),
       contractIndex: i('contractIndex'),
       contractProgress: (j['contractProgress'] as num? ?? 0).toDouble(),
       jobChoices: (choices != null && choices.length == Balance.jobsPerChip) ? choices : null,

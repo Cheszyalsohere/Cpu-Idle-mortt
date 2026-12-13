@@ -225,6 +225,30 @@ void main() {
     expect(find.text('SWITCH'), findsOneWidget);
   });
 
+  testWidgets('Data Hall: Board HALL page, R labels, GRID and the hall thermal cards', (tester) async {
+    final container = await boot(tester);
+    final g = container.read(gameProvider.notifier).raw;
+    for (var i = 1; i <= 6; i++) {
+      g.chips[i].unlocked = true;
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byIcon(Icons.arrow_drop_down));
+    await tester.pump();
+    await tester.tap(find.text('HALL').first);
+    await tester.pump();
+    expect(find.text('DATA HALL'), findsWidgets);
+    await tester.tap(find.text('DATA HALL'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(container.read(gameProvider).s.activeChip, 6);
+    expect(find.text('R1'), findsWidgets);
+    expect(find.text('+ ROW'), findsOneWidget);
+    await tester.tap(find.text('THERMAL'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('CHILLER'), findsWidgets);
+    expect(find.text('FAN'), findsNothing);
+    expect(find.text('GRID'), findsWidgets);
+  });
+
   testWidgets('release model: Board card, hold 2 s, then Lab MODEL tab', (tester) async {
     final container = await boot(tester);
     final g = container.read(gameProvider.notifier).raw;

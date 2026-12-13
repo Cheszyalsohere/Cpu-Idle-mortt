@@ -96,6 +96,7 @@ abstract final class Simulator {
     }
 
     _advanceTimers(s, dt, events);
+    s.clockMs += dt * 1000;
     return SimSnapshot(chipSnaps, events);
   }
 
@@ -127,7 +128,15 @@ abstract final class Simulator {
     } else if (probe.temp >= probe.tempLimit) {
       c.throttled = true;
     }
-    final cap = Pipeline.capacity(c, s, throttled: c.throttled);
+    final cap = Pipeline.capacity(c, s, throttled: c.throttled, dt: dt);
+    // Data Hall battery: solar surplus charges it, any shortfall drains it.
+    if (c.node.isHall && dt > 0) {
+      final drawn = math.min(cap.watts, cap.psuCap);
+      final net = cap.gridW + cap.solarW - drawn;
+      c.batteryWs = net > 0
+          ? math.min(cap.batteryCapWs, c.batteryWs + math.min(net, cap.solarW) * dt)
+          : math.max(0.0, c.batteryWs + net * dt);
+    }
 
     // Queue (6.2).
     final admitted = cap.admitted;

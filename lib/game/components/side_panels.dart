@@ -117,12 +117,54 @@ abstract final class SidePanels {
     p.label(canvas, 'tok/s', Offset(r.right - 6 * s, r.bottom - 17 * s), p.c.textMuted, align: 1);
   }
 
+  /// Data Hall power sources stacked top → bottom: SOLAR (sun or moon), BATTERY (fill), GRID.
+  static void _hallSources(Canvas canvas, Rect r, HallFrame h, RigPaint p, double t) {
+    final s = p.s;
+    final rowH = r.height / 3;
+    final sun = p.c.psuBright, bat = p.c.money, grid = p.c.cyan;
+    // SOLAR
+    final r0 = Rect.fromLTWH(r.left, r.top, r.width, rowH - 2 * s);
+    final ic = Offset(r0.left + 7 * s, r0.top + 8 * s);
+    if (h.day) {
+      final glow = 0.6 + 0.4 * math.sin(t * 2);
+      canvas.drawCircle(ic, 4 * s, p.fill(sun.withValues(alpha: glow)));
+      for (var k = 0; k < 8; k++) {
+        final a = k * math.pi / 4 + t * 0.4;
+        canvas.drawLine(ic + Offset(math.cos(a), math.sin(a)) * 5.5 * s, ic + Offset(math.cos(a), math.sin(a)) * 7.5 * s,
+            p.stroke(sun, 1));
+      }
+    } else {
+      canvas.drawCircle(ic, 4.5 * s, p.fill(p.c.textMuted));
+      canvas.drawCircle(ic + Offset(2.2 * s, -1.6 * s), 4 * s, p.fill(p.c.rigPanelBg));
+    }
+    p.label(canvas, 'SOLAR', Offset(r0.left + 17 * s, r0.top + 2 * s), h.day ? sun : p.c.textMuted, size: 6.5);
+    p.text(canvas, Fmt.watts(h.solarW), Offset(r0.left + 17 * s, r0.top + 10 * s), p.style(8.5, p.c.text));
+    // BATTERY
+    final r1 = Rect.fromLTWH(r.left, r.top + rowH, r.width, rowH - 2 * s);
+    p.label(canvas, h.charging ? 'BATTERY +' : 'BATTERY', Offset(r1.left + 2 * s, r1.top + 2 * s), bat, size: 6.5);
+    final cell = Rect.fromLTWH(r1.left + 2 * s, r1.top + 11 * s, r1.width - 8 * s, math.max(6 * s, r1.height - 14 * s));
+    final rr = RRect.fromRectAndRadius(cell, Radius.circular(2 * s));
+    canvas.drawRRect(rr, p.stroke(bat.withValues(alpha: 0.7), 1));
+    canvas.drawRect(Rect.fromLTWH(cell.right, cell.center.dy - 2 * s, 2.5 * s, 4 * s), p.fill(bat.withValues(alpha: 0.7)));
+    final fill = Rect.fromLTWH(cell.left + 1.5 * s, cell.top + 1.5 * s, (cell.width - 3 * s) * h.batteryFrac, cell.height - 3 * s);
+    canvas.drawRRect(RRect.fromRectAndRadius(fill, Radius.circular(1.5 * s)),
+        p.fill(bat.withValues(alpha: h.charging ? 0.55 + 0.3 * math.sin(t * 3) : 0.7)));
+    // GRID
+    final r2 = Rect.fromLTWH(r.left, r.top + 2 * rowH, r.width, rowH - 2 * s);
+    final pole = Offset(r2.left + 7 * s, r2.top + 3 * s);
+    canvas.drawLine(pole, pole + Offset(0, 11 * s), p.stroke(grid, 1.2));
+    canvas.drawLine(pole + Offset(-4 * s, 3 * s), pole + Offset(4 * s, 3 * s), p.stroke(grid, 1.2));
+    canvas.drawLine(pole + Offset(-3 * s, 6 * s), pole + Offset(3 * s, 6 * s), p.stroke(grid, 1.2));
+    p.label(canvas, 'GRID', Offset(r2.left + 17 * s, r2.top + 2 * s), grid, size: 6.5);
+    p.text(canvas, Fmt.watts(h.gridW), Offset(r2.left + 17 * s, r2.top + 10 * s), p.style(8.5, p.c.text));
+  }
+
   static void _psu(Canvas canvas, Rect r, RigFrame f, RigPaint p, double t) {
     final over = f.watts > f.psuCap;
     final c = over ? p.c.danger : p.c.psu;
     final s = p.s;
     p.panel(canvas, r, c);
-    p.label(canvas, 'PSU', r.topLeft + Offset(6 * s, 5 * s), over ? c : p.c.psuBright);
+    p.label(canvas, f.hall != null ? 'POWER' : 'PSU', r.topLeft + Offset(6 * s, 5 * s), over ? c : p.c.psuBright);
     // Lightning bolt next to the label.
     final b = Offset(r.right - 13 * s, r.top + 5 * s);
     _bolt
@@ -136,9 +178,12 @@ abstract final class SidePanels {
       ..close();
     canvas.drawPath(_bolt, p.fill(over ? c : p.c.psuBright));
 
-    // 8 power slots (2×4), lit by load.
+    // 8 power slots (2×4), lit by load. Data Hall: SOLAR / BATTERY / GRID rows instead.
     final grid = Rect.fromLTRB(r.left + 8 * s, r.top + 22 * s, r.right - 8 * s, r.bottom - 46 * s);
-    if (grid.height > 10 * s) {
+    final hall = f.hall;
+    if (hall != null) {
+      _hallSources(canvas, Rect.fromLTRB(r.left + 5 * s, r.top + 20 * s, r.right - 5 * s, r.bottom - 46 * s), hall, p, t);
+    } else if (grid.height > 10 * s) {
       final lit = (f.psuLoad * 8).ceil().clamp(0, 8);
       final cw = (grid.width - 4 * s) / 2;
       final ch = math.min((grid.height - 9 * s) / 4, cw * 0.7);

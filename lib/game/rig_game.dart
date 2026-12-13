@@ -125,15 +125,15 @@ class RigGame extends FlameGame {
     final targets = <(Rect, String)>[
       (l.clock, 'clock'),
       (l.hbm, frame.vramPool != null ? 'vram' : 'hbm'),
-      (l.psu, 'psu'),
+      (l.psu, frame.hall != null ? 'battery' : 'psu'),
       (l.tokenizer, 'tokenizer'),
       (l.queueZone, 'queue'),
       (Rect.fromCenter(center: l.users.center, width: 80 * l.s, height: l.users.height), 'uplink'),
       (l.users, 'users'),
       (l.heatLabel, 'radiator'),
       (l.radiator, 'radiator'),
-      (l.fans, 'fan'),
-      (l.temp, 'radiator'),
+      (l.fans, frame.hall != null ? 'chiller' : 'fan'),
+      (l.temp, frame.hall != null ? 'chiller' : 'radiator'),
     ];
     for (final (r, id) in targets) {
       if (r.contains(pt)) return KamusTap(id);

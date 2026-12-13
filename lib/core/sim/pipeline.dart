@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 
 import '../balance.dart';
+import 'daylight.dart';
 import '../models/chip_state.dart';
 import '../models/cluster_state.dart';
 import '../models/game_state.dart';
@@ -41,6 +42,11 @@ class ChipCapacity {
     required this.npuTok,
     required this.serviceTok,
     this.netTok = double.infinity,
+    this.gridW = 0,
+    this.solarW = 0,
+    this.batteryW = 0,
+    this.batteryCapWs = 0,
+    this.outsideTemp,
   });
 
   final double demand;
@@ -68,6 +74,15 @@ class ChipCapacity {
   /// Tokens/s the rack network can carry (infinite off a Server Rack).
   final double netTok;
 
+  /// Data Hall power sources right now (W): grid, solar, battery discharge available; battery size (W·s).
+  final double gridW;
+  final double solarW;
+  final double batteryW;
+  final double batteryCapWs;
+
+  /// Data Hall outside air (°C); null elsewhere.
+  final double? outsideTemp;
+
   double get admitted => math.min(demand, uplinkCap);
   double get serviceReq => serviceTok / tokPerReq;
   double get rawComputeTok => clusters.fold(0.0, (a, c) => a + c.computeTok);
@@ -92,7 +107,8 @@ abstract final class Pipeline {
 
   static int fanCount(ChipState c) => math.min(Balance.baseFans + c.fanLv, Balance.maxFans);
 
-  static double tempLimit(ChipState c) => c.spec.tempLimit + Balance.radiatorStep * c.radiatorLv;
+  static double tempLimit(ChipState c) =>
+      c.spec.tempLimit + (c.node.isHall ? 0 : Balance.radiatorStep * c.radiatorLv);
 
   static double npuTok(ChipState c) => c.npuLv <= 0 ? 0 : c.spec.npuBase * math.pow(Balance.npuGrowth, c.npuLv - 1);
 
@@ -114,7 +130,14 @@ abstract final class Pipeline {
   static double nicTok(ClusterState cl) => Balance.nicBase * math.pow(Balance.nicGrowth, cl.nicLv);
   static double switchTok(ChipState c) => Balance.switchBase * math.pow(Balance.switchGrowth, c.switchLv);
 
-  static ChipCapacity capacity(ChipState c, GameState s, {required bool throttled}) {
+  static double gridW(ChipState c) => c.spec.psuBase * math.pow(Balance.psuGrowth, c.psuLv);
+  static double solarPeakW(ChipState c) => Balance.solarBaseW * math.pow(Balance.solarGrowth, c.solarLv);
+  static double batteryCapWs(ChipState c) =>
+      Balance.batteryBaseWh * 3600 * math.pow(Balance.batteryGrowth, c.batteryLv);
+  static double chillerW(ChipState c) => c.spec.coolBase * math.pow(Balance.chillerGrowth, c.chillerLv);
+
+  /// [dt] caps battery discharge to what the charge can supply over the step.
+  static ChipCapacity capacity(ChipState c, GameState s, {required bool throttled, double dt = 1}) {
     final spec = c.spec;
     final r = s.research;
     final kernel = 1 + r.effect(ResearchId.kernelFusion);
@@ -156,16 +179,31 @@ abstract final class Pipeline {
       }
     }
 
-    final psuCap = spec.psuBase * math.pow(Balance.psuGrowth, c.psuLv) * crew(CrewSlot.power);
+    // Data Hall: power = grid + solar(hour) + battery; cooling = chiller derated by outside heat.
+    final hall = c.node.isHall;
+    final hour = hall ? Daylight.hour(s.clockMs) : 12.0;
+    final grid = hall ? gridW(c) * crew(CrewSlot.power) : 0.0;
+    final solar = hall ? solarPeakW(c) * Daylight.sun(hour) * crew(CrewSlot.power) : 0.0;
+    final batCap = hall ? batteryCapWs(c) : 0.0;
+    final batMax = batCap / (Balance.batteryHours * 3600);
+    final battery = hall ? math.min(batMax, c.batteryWs / math.max(dt, 1)) : 0.0;
+    final outside = hall ? Daylight.outsideTemp(hour) : null;
+    final psuCap = hall
+        ? grid + solar + battery
+        : spec.psuBase * math.pow(Balance.psuGrowth, c.psuLv) * crew(CrewSlot.power);
     final powerFactor = watts <= psuCap ? 1.0 : psuCap / watts;
     final drawn = math.min(watts, psuCap);
 
-    final fans = fanCount(c);
-    final coolingCap =
-        spec.coolBase *
-        (1 + Balance.coolingPerFan * fans) *
-        (1 + r.effect(ResearchId.heatsinkDesign)) *
-        crew(CrewSlot.cooling);
+    final fans = hall ? 0 : fanCount(c);
+    final coolingCap = hall
+        ? chillerW(c) *
+            math.max(0.2, 1 - Balance.chillerPerDegree * (outside! - Balance.chillerRefTemp)) *
+            (1 + r.effect(ResearchId.heatsinkDesign)) *
+            crew(CrewSlot.cooling)
+        : spec.coolBase *
+            (1 + Balance.coolingPerFan * fans) *
+            (1 + r.effect(ResearchId.heatsinkDesign)) *
+            crew(CrewSlot.cooling);
     final temp = Balance.tempBase + (drawn / coolingCap) * Balance.tempScale;
     final coolingBoost = s.boostActive(BoostType.cooling);
     final thermalFactor = (throttled && !coolingBoost) ? Balance.throttleFactor : 1.0;
@@ -195,6 +233,11 @@ abstract final class Pipeline {
       npuTok: npu,
       serviceTok: serviceTok,
       netTok: net,
+      gridW: grid,
+      solarW: solar,
+      batteryW: battery,
+      batteryCapWs: batCap,
+      outsideTemp: outside,
     );
   }
 

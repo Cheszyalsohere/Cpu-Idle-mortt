@@ -3,10 +3,10 @@
 // Values are starting points; tune them via balance_sim_test.dart (M9).
 
 /// Chips (n7..n2), then locations after 2nm (6.18).
-enum NodeType { n7, n5, n3, n2, gpu, rack }
+enum NodeType { n7, n5, n3, n2, gpu, rack, hall }
 
 extension NodeTypeLabel on NodeType {
-  String get label => const ['7NM', '5NM', '3NM', '2NM', 'GPU', 'RACK'][index];
+  String get label => const ['7NM', '5NM', '3NM', '2NM', 'GPU', 'RACK', 'HALL'][index];
 
   /// A location (6.18) rather than a chip socket.
   bool get isLocation => index >= NodeType.gpu.index;
@@ -18,16 +18,21 @@ extension NodeTypeLabel on NodeType {
   String get unitPrefix => switch (this) {
         NodeType.gpu => 'G',
         NodeType.rack => 'S',
+        NodeType.hall => 'R',
         _ => 'C',
       };
 
   /// Servers talk over NICs and a switch (6.18 Server Rack).
   bool get hasNetwork => this == NodeType.rack;
 
+  /// Building power (grid + solar + battery) and a chiller that follow the phone clock (6.18 Data Hall).
+  bool get isHall => this == NodeType.hall;
+
   /// What one "cluster" of this node is called on cards.
   String get unitName => switch (this) {
         NodeType.gpu => 'GPU',
         NodeType.rack => 'SERVER',
+        NodeType.hall => 'ROW',
         _ => 'CLUSTER',
       };
 
@@ -35,11 +40,12 @@ extension NodeTypeLabel on NodeType {
   String get fillName => switch (this) {
         NodeType.gpu => 'SM',
         NodeType.rack => 'GPU',
+        NodeType.hall => 'rack',
         _ => 'core',
       };
 
   /// Long name for Board and build cards.
-  String get longName => isLocation ? const {'GPU': 'GPU BOARD', 'RACK': 'SERVER RACK'}[label]! : label;
+  String get longName => isLocation ? const {'GPU': 'GPU BOARD', 'RACK': 'SERVER RACK', 'HALL': 'DATA HALL'}[label]! : label;
 }
 
 /// Per-node constants (6.5, 6.8, 6.9, 6.10).
@@ -214,11 +220,32 @@ abstract final class Balance {
       costMult: 3e9,
       clockStep: 0.05,
       npuBase: 0,
-      jobBase: 5e8,
+      jobBase: 2e7,
       unlockIncomePerMin: 5e8,
       socketPrice: 2e11,
       buildSeconds: 2 * 86400,
       maxClusters: 6,
+      maxCores: 8,
+    ),
+    NodeType.hall: NodeSpec(
+      tokPerReq: 3,
+      tokPerCoreGHz: 5000,
+      hbmBase: 1e5,
+      wPerCore: 450,
+      psuBase: 800, // grid
+      coolBase: 1500, // chiller at 25 °C outside
+      tempLimit: 70, // throttles once heat > chiller capacity
+      billingPerTok: 2500.0,
+      baseDemand: 2e7,
+      uplinkBase: 2.4e7,
+      costMult: 1e11,
+      clockStep: 0.05,
+      npuBase: 0,
+      jobBase: 1e8,
+      unlockIncomePerMin: 8e9,
+      socketPrice: 1e13,
+      buildSeconds: 3 * 86400,
+      maxClusters: 8,
       maxCores: 8,
     ),
   };
@@ -239,6 +266,21 @@ abstract final class Balance {
   static const nicGrowth = 1.15;
   static const switchBase = 2500.0;
   static const switchGrowth = 1.15;
+
+  // --- 6.18 Data Hall: grid + solar + battery, chiller; follows the phone clock ---
+  /// Grid power uses the PSU upgrade (×1.20/lv) on the node's psuBase.
+  static const solarBaseW = 1200.0;
+  static const solarGrowth = 1.15;
+  static const batteryBaseWh = 1500.0;
+  static const batteryGrowth = 1.25;
+
+  /// Battery can deliver its full charge in this many hours (C/2).
+  static const batteryHours = 2.0;
+  static const chillerGrowth = 1.20;
+
+  /// Chiller loses 2% capacity per °C of outside air above 25 °C.
+  static const chillerPerDegree = 0.02;
+  static const chillerRefTemp = 25.0;
 
   // --- 6.1 pipeline ---
   static const demandGrowthPerJob = 1.45;

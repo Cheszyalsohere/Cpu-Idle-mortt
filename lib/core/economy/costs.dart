@@ -21,6 +21,9 @@ abstract final class Costs {
       UpgradeId.psu => c.psuLv,
       UpgradeId.uplink => c.uplinkLv,
       UpgradeId.queue => c.queueLv,
+      UpgradeId.chiller => c.chillerLv,
+      UpgradeId.solar => c.solarLv,
+      UpgradeId.battery => c.batteryLv,
       UpgradeId.nic => cl.nicLv,
       UpgradeId.netSwitch => c.switchLv,
       UpgradeId.npu => c.npuLv,
@@ -42,6 +45,8 @@ abstract final class Costs {
   static bool applies(ChipState c, UpgradeId id) => switch (id) {
         UpgradeId.nic || UpgradeId.netSwitch => c.node.hasNetwork,
         UpgradeId.npu => !c.node.isLocation,
+        UpgradeId.fan || UpgradeId.radiator => !c.node.isHall,
+        UpgradeId.chiller || UpgradeId.solar || UpgradeId.battery => c.node.isHall,
         _ => true,
       };
 

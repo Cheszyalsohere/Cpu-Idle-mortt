@@ -1,3 +1,4 @@
+import '../core/sim/daylight.dart';
 import '../core/sim/pipeline.dart';
 import '../core/balance.dart';
 import '../core/economy/costs.dart';
@@ -16,6 +17,26 @@ class ClusterFrame {
   final double hbmShare;
 }
 
+/// Data Hall building power and chiller (6.18), for the rig's POWER and CHILLER panels.
+class HallFrame {
+  const HallFrame({
+    required this.gridW,
+    required this.solarW,
+    required this.solarPeakW,
+    required this.batteryW,
+    required this.batteryFrac,
+    required this.charging,
+    required this.hour,
+    required this.outsideTemp,
+    required this.chillerW,
+  });
+
+  final double gridW, solarW, solarPeakW, batteryW, batteryFrac;
+  final bool charging;
+  final double hour, outsideTemp, chillerW;
+  bool get day => hour >= 6 && hour < 18;
+}
+
 /// Everything the Flame rig draws, taken from one GameView tick. Immutable.
 class RigFrame {
   const RigFrame({
@@ -27,6 +48,7 @@ class RigFrame {
     this.netUsed = 0,
     this.nicLoads = const [],
     this.vramPool,
+    this.hall,
     required this.selected,
     required this.nextClusterPrice,
     required this.clockGHz,
@@ -70,6 +92,9 @@ class RigFrame {
 
   /// Shared VRAM pool (GPU Board); null = per-cluster HBM.
   final double? vramPool;
+
+  /// Data Hall power sources + chiller; null elsewhere.
+  final HallFrame? hall;
 
   /// Each cluster's share of the VRAM pool, 0..1.
   List<double> get vramShares {
@@ -164,6 +189,21 @@ class RigFrame {
     ];
   }
 
+  static HallFrame _hall(ChipState chip, ChipCapacity cap, GameState s) {
+    final batCap = cap.batteryCapWs;
+    return HallFrame(
+      gridW: cap.gridW,
+      solarW: cap.solarW,
+      solarPeakW: Pipeline.solarPeakW(chip),
+      batteryW: cap.batteryW,
+      batteryFrac: batCap <= 0 ? 0 : (chip.batteryWs / batCap).clamp(0.0, 1.0),
+      charging: cap.gridW + cap.solarW > cap.watts && cap.solarW > 0,
+      hour: Daylight.hour(s.clockMs),
+      outsideTemp: cap.outsideTemp ?? 25,
+      chillerW: cap.coolingCap,
+    );
+  }
+
   static RigFrame of(GameView v) {
     final a = v.active;
     if (a == null) return empty;
@@ -189,6 +229,7 @@ class RigFrame {
       netUsed: chip.node.hasNetwork ? a.servedTok * Balance.crossShare : 0,
       nicLoads: chip.node.hasNetwork ? _nicLoads(chip, cap, a.servedTok) : const [],
       vramPool: chip.node.sharedVram ? Pipeline.vramTok(chip, v.s) : null,
+      hall: chip.node.isHall ? _hall(chip, cap, v.s) : null,
       nextClusterPrice: chip.clusters.length >= chip.spec.maxClusters
           ? null
           : Costs.upgradeCost(chip, UpgradeId.clusterSlot, v.s.research),

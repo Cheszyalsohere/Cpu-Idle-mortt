@@ -9,6 +9,8 @@ import '../../core/economy/format.dart';
 import '../../core/economy/prestige.dart';
 import '../../core/models/chip_state.dart';
 import '../../core/sim/pipeline.dart';
+import '../../core/models/game_state.dart';
+import '../../core/sim/daylight.dart';
 import '../../state/game_controller.dart';
 import '../nav.dart';
 import '../theme/tokens.dart';
@@ -39,10 +41,12 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     final status = BuildStatus.of(v.s, v.snap.incomePerMin);
     final gpu = v.s.chips[NodeType.gpu.index];
     final rack = v.s.chips[NodeType.rack.index];
+    final hall = v.s.chips[NodeType.hall.index];
     final loc = _loc ??
         switch (v.s.chips[v.s.activeChip].node) {
           NodeType.gpu => _Loc.gpu,
           NodeType.rack => _Loc.rack,
+          NodeType.hall => _Loc.hall,
           _ => _Loc.chip,
         };
 
@@ -53,27 +57,21 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
 
     final Widget page = switch (loc) {
       _Loc.chip => _chipPage(context, v, status, open),
-      _Loc.gpu || _Loc.rack => _UnitPage(
-          chip: loc == _Loc.gpu ? gpu : rack,
-          index: loc == _Loc.gpu ? NodeType.gpu.index : NodeType.rack.index,
-          outTok: v.snap.forChip(loc == _Loc.gpu ? NodeType.gpu.index : NodeType.rack.index)?.servedTok ?? 0,
-          status: status?.chip == (loc == _Loc.gpu ? NodeType.gpu.index : NodeType.rack.index) ? status : null,
-          onOpen: () => open(loc == _Loc.gpu ? NodeType.gpu.index : NodeType.rack.index),
-        ),
-      _Loc.hall => Container(
-          padding: EdgeInsets.all(14 * sc),
-          decoration: c.panel(c.textMuted, radius: 10, glow: false),
-          child: Row(children: [
-            Icon(Icons.lock_outline, size: 20 * sc, color: c.textMuted),
-            SizedBox(width: 8 * sc),
-            Expanded(
-              child: Text(
-                'DATA HALL: listrik & pendinginan gedung, ikut jam HP. Kebuka setelah Server Rack. Segera.',
-                style: Tokens.ui(size: 12 * sc, color: c.textDim),
-              ),
-            ),
-          ]),
-        ),
+      _Loc.gpu || _Loc.rack || _Loc.hall => () {
+          final node = switch (loc) {
+            _Loc.gpu => NodeType.gpu,
+            _Loc.rack => NodeType.rack,
+            _ => NodeType.hall,
+          };
+          final i = node.index;
+          return _UnitPage(
+            chip: v.s.chips[i],
+            index: i,
+            outTok: v.snap.forChip(i)?.servedTok ?? 0,
+            status: status?.chip == i ? status : null,
+            onOpen: () => open(i),
+          );
+        }(),
     };
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -91,7 +89,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                   _Loc.chip => false,
                   _Loc.gpu => !gpu.unlocked && status?.chip != NodeType.gpu.index,
                   _Loc.rack => !rack.unlocked && status?.chip != NodeType.rack.index,
-                  _Loc.hall => true,
+                  _Loc.hall => !hall.unlocked && status?.chip != NodeType.hall.index,
                 },
                 onTap: () => setState(() => _loc = l),
               ),
@@ -243,10 +241,14 @@ class _UnitPage extends ConsumerWidget {
     final sc = context.sc;
     final s = ref.watch(gameProvider).s;
     final isRack = chip.node == NodeType.rack;
+    final isHall = chip.node.isHall;
     final name = chip.node.longName;
-    final color = isRack ? c.cyanAlt : c.hbm;
+    final color = isHall ? c.psu : (isRack ? c.cyanAlt : c.hbm);
     final intro = Text(
-      isRack
+      isHall
+          ? 'Sampai 8 row × 8 rack. Listrik dari Grid + Solar (cuma siang) + Battery buat malam. '
+              'Chiller makin lemah kalau udara luar panas. Income ikut jam HP lu.'
+          : isRack
           ? 'Sampai 6 server × 8 GPU. 35% token harus pindah antar-server lewat NIC tiap server dan satu Switch. '
               'Jaringan yang sempit bikin GPU nganggur.'
           : 'Satu papan, sampai 4 GPU. Semua GPU berbagi satu pool VRAM: nambah GPU tanpa nambah VRAM '
@@ -261,7 +263,7 @@ class _UnitPage extends ConsumerWidget {
           decoration: c.panel(color, radius: 12, glow: false).copyWith(color: c.cardBg),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Icon(isRack ? Icons.dns_outlined : Icons.developer_board, size: 20 * sc, color: color),
+              Icon(isHall ? Icons.apartment : (isRack ? Icons.dns_outlined : Icons.developer_board), size: 20 * sc, color: color),
               SizedBox(width: 6 * sc),
               Text(name, style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w800)),
             ]),
@@ -284,7 +286,11 @@ class _UnitPage extends ConsumerWidget {
               Icon(Icons.lock_outline, size: 18 * sc, color: c.textMuted),
               SizedBox(width: 8 * sc),
               Expanded(
-                child: Text(isRack ? 'Kebuka setelah GPU Board jadi.' : 'Kebuka setelah 2NM jadi.', style: Tokens.ui(size: 12 * sc, color: c.textDim)),
+                child: Text(
+                    isHall
+                        ? 'Kebuka setelah Server Rack jadi.'
+                        : (isRack ? 'Kebuka setelah GPU Board jadi.' : 'Kebuka setelah 2NM jadi.'),
+                    style: Tokens.ui(size: 12 * sc, color: c.textDim)),
               ),
             ]),
           ),
@@ -292,6 +298,7 @@ class _UnitPage extends ConsumerWidget {
     }
 
     final cap = Pipeline.capacity(chip, s, throttled: false);
+    if (isHall) return _hallCard(context, s, cap, color, name, intro);
     final need = cap.clusters.fold(0.0, (a, cl) => a + cl.computeTok);
     // GPU: VRAM pool vs what the GPUs want. Rack: network cap vs what the servers can compute.
     final pool = isRack ? cap.netTok : Pipeline.vramTok(chip, s);
@@ -342,6 +349,70 @@ class _UnitPage extends ConsumerWidget {
                     : 'GPU butuh ${Fmt.compact(need)} tok/s data, VRAM cuma ${Fmt.compact(pool)}. Upgrade VRAM.')
                 : (isRack ? 'Jaringan cukup buat semua server.' : 'VRAM cukup buat semua GPU.'),
             style: Tokens.ui(size: 11 * sc, color: need > pool ? c.bottleneck : c.textMuted),
+          ),
+          SizedBox(height: 8 * sc),
+          Text('${Fmt.compact(outTok)} tok/s', style: Tokens.mono(size: 12 * sc, color: c.textDim, weight: FontWeight.w600)),
+          SizedBox(height: 6 * sc),
+          intro,
+        ]),
+      ),
+    );
+  }
+
+  Widget _hallCard(BuildContext context, GameState s, ChipCapacity cap, Color color, String name, Widget intro) {
+    final c = context.rig;
+    final sc = context.sc;
+    final active = s.activeChip == index;
+    final hour = Daylight.hour(s.clockMs);
+    final supply = cap.gridW + cap.solarW + cap.batteryW;
+    final parts = [(cap.gridW, c.cyan, 'GRID'), (cap.solarW, c.psuBright, 'SOLAR'), (cap.batteryW, c.money, 'BATTERY')];
+    final batFrac = cap.batteryCapWs <= 0 ? 0.0 : (chip.batteryWs / cap.batteryCapWs).clamp(0.0, 1.0);
+    final short = cap.watts > supply;
+    return GestureDetector(
+      onTap: onOpen,
+      child: Container(
+        padding: EdgeInsets.all(12 * sc),
+        decoration: c.panel(active ? c.selected : color, radius: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Text(name, style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w800)),
+            const Spacer(),
+            if (active) Caps('AKTIF', color: c.selected, size: 8.5) else Caps('BUKA RIG', color: c.cyan, size: 8.5),
+          ]),
+          SizedBox(height: 10 * sc),
+          SizedBox(height: 90 * sc, child: _MiniCores(chip: chip)),
+          SizedBox(height: 10 * sc),
+          Row(children: [
+            Caps('LISTRIK · ${hour.floor().toString().padLeft(2, '0')}:00', color: color),
+            const Spacer(),
+            Text('${Fmt.watts(cap.watts)} / ${Fmt.watts(supply)}', style: Tokens.mono(size: 11 * sc, color: c.text)),
+          ]),
+          SizedBox(height: 4 * sc),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: Row(children: [
+              for (final (w, col, _) in parts)
+                if (w > 0)
+                  Expanded(
+                    flex: math.max(1, (w / math.max(supply, 1) * 1000).round()),
+                    child: Container(height: 8 * sc, margin: const EdgeInsets.only(right: 2), color: col),
+                  ),
+            ]),
+          ),
+          SizedBox(height: 4 * sc),
+          Wrap(spacing: 10 * sc, children: [
+            for (final (w, col, label) in parts)
+              Text('$label ${Fmt.watts(w)}', style: Tokens.mono(size: 10 * sc, color: col)),
+            Text('BATT ${(batFrac * 100).round()}%', style: Tokens.mono(size: 10 * sc, color: c.money)),
+          ]),
+          SizedBox(height: 4 * sc),
+          Text(
+            short
+                ? (cap.solarW > 0
+                    ? 'Rack butuh ${Fmt.watts(cap.watts)}, listrik cuma ${Fmt.watts(supply)}. Upgrade Grid atau Solar.'
+                    : 'Malam: solar mati. Upgrade Battery biar malam tetap kuat.')
+                : 'Listrik cukup. Chiller ${Fmt.watts(cap.coolingCap)}, udara luar ${(cap.outsideTemp ?? 25).round()}°.',
+            style: Tokens.ui(size: 11 * sc, color: short ? c.bottleneck : c.textMuted),
           ),
           SizedBox(height: 8 * sc),
           Text('${Fmt.compact(outTok)} tok/s', style: Tokens.mono(size: 12 * sc, color: c.textDim, weight: FontWeight.w600)),

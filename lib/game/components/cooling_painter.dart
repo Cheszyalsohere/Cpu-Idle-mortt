@@ -14,7 +14,11 @@ abstract final class CoolingPainter {
 
   static void paint(Canvas canvas, RigLayout l, RigFrame f, RigPaint p, double fanAngle, double t) {
     _radiator(canvas, l, f, p, t);
-    _fans(canvas, l.fans, f, p, fanAngle);
+    if (f.hall != null) {
+      _chiller(canvas, l.fans, f.hall!, p, fanAngle, t);
+    } else {
+      _fans(canvas, l.fans, f, p, fanAngle);
+    }
     _temp(canvas, l.temp, f, p);
   }
 
@@ -58,6 +62,43 @@ abstract final class CoolingPainter {
       c.withValues(alpha: 0),
     ], const [0, 0.5, 1]);
     canvas.drawRect(Rect.fromLTRB(fx0, math.max(inner.top, by - band), fx1, math.min(inner.bottom, by + band)), _flow);
+  }
+
+  /// Data Hall chiller: a cabinet with a coil and one big fan; outside air at the bottom.
+  static void _chiller(Canvas canvas, Rect r, HallFrame h, RigPaint p, double angle, double t) {
+    final s = p.s;
+    final c = p.c.temp;
+    p.panel(canvas, r, c);
+    // Coil zig-zag across the top half.
+    final coil = Rect.fromLTRB(r.left + 6 * s, r.top + 6 * s, r.right - 6 * s, r.center.dy - 6 * s);
+    final path = Path()..moveTo(coil.left, coil.top);
+    const n = 6;
+    for (var i = 1; i <= n; i++) {
+      path.lineTo(i.isOdd ? coil.right : coil.left, coil.top + coil.height * i / n);
+    }
+    canvas.drawPath(path, p.stroke(c.withValues(alpha: 0.75), 1.4));
+    // Big fan in the lower half.
+    final ctr = Offset(r.center.dx, r.center.dy + r.height * 0.14);
+    final rad = math.min(r.width * 0.38, r.height * 0.2);
+    canvas.drawCircle(ctr, rad, p.stroke(c, 1.2));
+    canvas.save();
+    canvas.translate(ctr.dx, ctr.dy);
+    canvas.rotate(angle);
+    for (var b = 0; b < 4; b++) {
+      _blade
+        ..reset()
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(rad * 0.5, -rad * 0.5, rad * 0.9, -rad * 0.1)
+        ..quadraticBezierTo(rad * 0.55, rad * 0.1, 0, 0);
+      canvas.drawPath(_blade, p.fill(c.withValues(alpha: 0.75)));
+      canvas.rotate(math.pi / 2);
+    }
+    canvas.restore();
+    canvas.drawCircle(ctr, rad * 0.2, p.fill(p.c.rigPanelBg));
+    // Outside air temperature.
+    final hot = h.outsideTemp > 30;
+    p.label(canvas, 'LUAR ${h.outsideTemp.round()}°', Offset(r.center.dx, r.bottom - 10 * s),
+        hot ? p.c.clock : p.c.textMuted, size: 6.5, align: 0.5);
   }
 
   static void _fans(Canvas canvas, Rect r, RigFrame f, RigPaint p, double angle) {
@@ -123,7 +164,7 @@ abstract final class CoolingPainter {
     p.panel(canvas, r, c);
     p.label(
       canvas,
-      f.coolingBoost ? 'BOOST' : f.coolingLabel,
+      f.coolingBoost ? 'BOOST' : (f.hall != null ? 'CHILLER' : f.coolingLabel),
       Offset(r.left + 6 * s, r.top + 5 * s),
       c,
       maxWidth: r.width - 12 * s,

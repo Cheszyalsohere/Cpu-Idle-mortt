@@ -7,7 +7,23 @@ enum UpgradeScope { cluster, node }
 /// Which research discount applies to an upgrade's price.
 enum DiscountGroup { compute, thermal, ingress, none }
 
-enum UpgradeId { cores, clock, clusterSlot, fan, radiator, psu, uplink, memory, queue, nic, netSwitch, npu }
+enum UpgradeId {
+  cores,
+  clock,
+  clusterSlot,
+  fan,
+  radiator,
+  psu,
+  chiller,
+  solar,
+  battery,
+  uplink,
+  memory,
+  queue,
+  nic,
+  netSwitch,
+  npu,
+}
 
 class UpgradeDef {
   const UpgradeDef({
@@ -68,6 +84,15 @@ abstract final class Upgrades {
         id: UpgradeId.queue, tab: UpgradeTab.ingress, scope: UpgradeScope.node,
         cost0: 25, growth: 1.3, discount: DiscountGroup.ingress),
     // npu level 0 = none; buying level 1 installs it (needs 4 clusters).
+    UpgradeId.chiller: UpgradeDef(
+        id: UpgradeId.chiller, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
+        cost0: 100, growth: 1.37, discount: DiscountGroup.thermal, gainPerLevel: 1.20),
+    UpgradeId.solar: UpgradeDef(
+        id: UpgradeId.solar, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
+        cost0: 120, growth: 1.28, discount: DiscountGroup.thermal, gainPerLevel: 1.15),
+    UpgradeId.battery: UpgradeDef(
+        id: UpgradeId.battery, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
+        cost0: 150, growth: 1.5, discount: DiscountGroup.thermal, gainPerLevel: 1.25),
     UpgradeId.nic: UpgradeDef(
         id: UpgradeId.nic, tab: UpgradeTab.network, scope: UpgradeScope.cluster,
         cost0: 40, growth: 1.28, discount: DiscountGroup.ingress, gainPerLevel: 1.15),
