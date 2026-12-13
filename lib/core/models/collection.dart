@@ -118,8 +118,8 @@ class CollectionState {
     List<String?>? squad,
     List<String>? headhunt,
   }) : owned = owned ?? {},
-       chipCrew = chipCrew ?? [for (var i = 0; i < 4; i++) <CrewSlot, String>{}],
-       autoCrew = autoCrew ?? List<bool>.filled(4, true),
+       chipCrew = chipCrew ?? [for (var i = 0; i < NodeType.values.length; i++) <CrewSlot, String>{}],
+       autoCrew = autoCrew ?? List<bool>.filled(NodeType.values.length, true),
        squad = squad ?? List<String?>.filled(Balance.squadSlots, null),
        headhunt = headhunt ?? [];
 
@@ -165,7 +165,7 @@ class CollectionState {
           if (known(e.key)) e.key: (e.value as num).toInt(),
       },
       chipCrew: [
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < NodeType.values.length; i++)
           {
             if (i < crew.length)
               for (final e in (crew[i] as Map<String, dynamic>).entries)
@@ -173,7 +173,7 @@ class CollectionState {
                   CrewSlot.values.byName(e.key): e.value as String,
           },
       ],
-      autoCrew: [for (var i = 0; i < 4; i++) i < auto.length ? auto[i] as bool : true],
+      autoCrew: [for (var i = 0; i < NodeType.values.length; i++) i < auto.length ? auto[i] as bool : true],
       squad: [
         for (var i = 0; i < Balance.squadSlots; i++) i < squad.length && known(squad[i]) ? squad[i] as String : null,
       ],

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:silicon_rise/core/balance.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:silicon_rise/core/models/game_state.dart';
@@ -39,7 +40,7 @@ void main() {
     expect(s.saveVersion, GameState.currentSaveVersion);
     expect(s.cash, 321);
     expect(s.gems, 5);
-    expect(s.chips.length, 4);
+    expect(s.chips.length, NodeType.values.length);
     expect(s.chips[0].clusters.single.cores, 6);
     expect(s.chips[0].uplinkLv, 2);
     expect(s.chips[0].contractIndex, 3);

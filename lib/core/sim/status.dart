@@ -1,5 +1,6 @@
 // Status monitor chip in the goal strip (CLAUDE.md 6.12). Pure Dart.
 
+import '../balance.dart';
 import '../models/upgrade.dart';
 import 'pipeline.dart';
 import 'simulator.dart';
@@ -35,7 +36,8 @@ abstract final class Status {
         RigStatus.balance => const [],
       };
 
-  static String label(RigStatus s) => switch (s) {
+  static String label(RigStatus s, [NodeType? node]) => switch (s) {
+        RigStatus.memory when node?.sharedVram ?? false => 'VRAM',
         RigStatus.balance => 'BALANCE',
         RigStatus.ingress => 'INGRESS',
         RigStatus.compute => 'COMPUTE',
@@ -48,7 +50,8 @@ abstract final class Status {
       };
 
   /// One-line advice shown when the chip is tapped (6.12).
-  static String advice(RigStatus s) => switch (s) {
+  static String advice(RigStatus s, [NodeType? node]) => switch (s) {
+        RigStatus.memory when node?.sharedVram ?? false => 'GPU nunggu data dari VRAM. Upgrade VRAM.',
         RigStatus.balance => 'Rig seimbang. Tambah user lewat Jobs.',
         RigStatus.ingress => 'Request ditolak di pintu masuk. Upgrade Uplink.',
         RigStatus.compute => 'Core kewalahan. Tambah core atau clock.',
@@ -61,7 +64,8 @@ abstract final class Status {
       };
 
   /// Kamus entry opened on long-press.
-  static String kamusId(RigStatus s) => switch (s) {
+  static String kamusId(RigStatus s, [NodeType? node]) => switch (s) {
+        RigStatus.memory when node?.sharedVram ?? false => 'vram',
         RigStatus.balance => 'bottleneck',
         RigStatus.ingress => 'uplink',
         RigStatus.compute || RigStatus.drops => 'cores',

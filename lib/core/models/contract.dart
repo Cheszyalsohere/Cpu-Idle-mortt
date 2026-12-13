@@ -56,6 +56,11 @@ abstract final class Jobs {
       'Obsidian', 'Prism Bank', 'Quasar Rail', 'Rookery', 'Sable Space', 'Tundra Power', 'Umbra Sec',
       'Vanta Health', 'Willow Gov', 'Xenon Lab', 'Yarrow', 'Zephyr Net', 'Atlas Port', 'Beacon World',
     ],
+    NodeType.gpu: [
+      'Galaksi Render', 'Hujan Model', 'Kilau Vision', 'Lensa Medis', 'Mimpi Studio', 'Nadi Genom',
+      'Ombak Cuaca', 'Pelita Riset', 'Rimba Robot', 'Samudra Sim', 'Tenun Bahasa', 'Ufuk Auto',
+      'Varia Game', 'Wahana XR',
+    ],
   };
 
   static List<JobStep> path(NodeType node) {

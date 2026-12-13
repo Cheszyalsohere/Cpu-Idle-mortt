@@ -100,6 +100,17 @@
   "tip": "Kalau beli Core tapi tok/s nggak naik, cek angka HBM dulu."
  },
  {
+  "id": "vram",
+  "group": "memory",
+  "name": "VRAM (GPU Board)",
+  "riskLabel": "KALAU NGGAK DI-UPGRADE",
+  "game": "Di GPU Board, semua GPU berbagi satu pool VRAM. Tiap GPU kebagian bandwidth sebanding kebutuhan compute-nya.",
+  "real": "VRAM adalah memori di kartu grafis. Kalau beberapa GPU dipakai buat satu kerjaan, mereka sering rebutan bandwidth memori dan jalur data, jadi nambah GPU nggak otomatis bikin kerja makin cepat.",
+  "risk": "Nambah GPU atau SM tanpa nambah VRAM malah bikin tiap GPU nganggur nunggu data. Status berubah jadi VRAM.",
+  "tip": "Tiap beli GPU baru, cek bar POOL di panel VRAM. Kalau GPU butuh lebih dari pool, upgrade VRAM dulu.",
+  "verify": true
+ },
+ {
   "id": "psu",
   "group": "power",
   "name": "PSU",

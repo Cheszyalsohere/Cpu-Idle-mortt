@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../core/economy/build_status.dart';
 import '../../core/economy/format.dart';
 import '../../core/economy/prestige.dart';
 import '../../core/models/chip_state.dart';
+import '../../core/sim/pipeline.dart';
 import '../../state/game_controller.dart';
 import '../nav.dart';
 import '../theme/tokens.dart';
@@ -15,24 +18,82 @@ import '../widgets/common.dart';
 import '../widgets/release_card.dart';
 import '../widgets/screen_header.dart';
 
-/// Board (CLAUDE.md 8.2): 4 sockets 2×2 on a bus, one total income, next-chip panel.
-class BoardScreen extends ConsumerWidget {
+/// Board (CLAUDE.md 8.2, 6.18): location tabs CHIP · GPU · RACK · HALL. CHIP = 4 sockets 2×2 on a bus.
+class BoardScreen extends ConsumerStatefulWidget {
   const BoardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BoardScreen> createState() => _BoardScreenState();
+}
+
+enum _Loc { chip, gpu, rack, hall }
+
+class _BoardScreenState extends ConsumerState<BoardScreen> {
+  _Loc? _loc;
+
+  @override
+  Widget build(BuildContext context) {
     final v = ref.watch(gameProvider);
     final c = context.rig;
     final sc = context.sc;
     final status = BuildStatus.of(v.s, v.snap.incomePerMin);
+    final gpu = v.s.chips[NodeType.gpu.index];
+    final loc = _loc ?? (v.s.activeChip == NodeType.gpu.index ? _Loc.gpu : _Loc.chip);
 
     void open(int i) {
       ref.read(gameProvider.notifier).setActiveChip(i);
       ref.read(navProvider.notifier).state = NavTab.rig;
     }
 
+    final Widget page = switch (loc) {
+      _Loc.chip => _chipPage(context, v, status, open),
+      _Loc.gpu => _GpuPage(
+          chip: gpu,
+          index: NodeType.gpu.index,
+          outTok: v.snap.forChip(NodeType.gpu.index)?.servedTok ?? 0,
+          status: status?.chip == NodeType.gpu.index ? status : null,
+          onOpen: () => open(NodeType.gpu.index),
+        ),
+      _Loc.rack || _Loc.hall => Container(
+          padding: EdgeInsets.all(14 * sc),
+          decoration: c.panel(c.textMuted, radius: 10, glow: false),
+          child: Row(children: [
+            Icon(Icons.lock_outline, size: 20 * sc, color: c.textMuted),
+            SizedBox(width: 8 * sc),
+            Expanded(
+              child: Text(
+                loc == _Loc.rack
+                    ? 'SERVER RACK: jaringan antar-server jadi bottleneck baru. Kebuka setelah GPU Board. Segera.'
+                    : 'DATA HALL: listrik & pendinginan gedung, ikut jam HP. Kebuka setelah Server Rack. Segera.',
+                style: Tokens.ui(size: 12 * sc, color: c.textDim),
+              ),
+            ),
+          ]),
+        ),
+    };
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const ScreenHeader(title: 'BOARD', subtitle: 'semua chip jalan paralel · satu dompet'),
+      Padding(
+        padding: EdgeInsets.fromLTRB(16 * sc, 0, 16 * sc, 6 * sc),
+        child: Row(children: [
+          for (final l in _Loc.values) ...[
+            if (l != _Loc.chip) SizedBox(width: 6 * sc),
+            Expanded(
+              child: _LocTab(
+                label: const ['CHIP', 'GPU', 'RACK', 'HALL'][l.index],
+                active: l == loc,
+                locked: switch (l) {
+                  _Loc.chip => false,
+                  _Loc.gpu => !gpu.unlocked && status?.chip != NodeType.gpu.index,
+                  _ => true,
+                },
+                onTap: () => setState(() => _loc = l),
+              ),
+            ),
+          ],
+        ]),
+      ),
       Expanded(
         child: ListView(padding: EdgeInsets.fromLTRB(16 * sc, 4 * sc, 16 * sc, 24 * sc), children: [
           Row(children: [
@@ -42,58 +103,7 @@ class BoardScreen extends ConsumerWidget {
                 style: Tokens.mono(size: 16 * sc, color: c.money, weight: FontWeight.w800)),
           ]),
           SizedBox(height: 10 * sc),
-          Container(
-            padding: EdgeInsets.all(10 * sc),
-            decoration: c.panel(c.cyan, radius: 12, glow: false),
-            child: CustomPaint(
-              painter: _BusPainter(c.cyan.withValues(alpha: 0.35), 1.5 * sc),
-              child: GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 14 * sc,
-                crossAxisSpacing: 14 * sc,
-                childAspectRatio: 1.05,
-                children: [
-                  for (var i = 0; i < v.s.chips.length; i++)
-                    _Socket(
-                      index: i,
-                      state: BuildStatus.socket(v.s, i),
-                      chip: v.s.chips[i],
-                      prevLabel: i > 0 ? v.s.chips[i - 1].node.label : '',
-                      active: i == v.s.activeChip,
-                      outTok: v.snap.forChip(i)?.servedTok ?? 0,
-                      status: status?.chip == i ? status : null,
-                      onTap: () => open(i),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 12 * sc),
-          if (status != null)
-            Container(
-              padding: EdgeInsets.all(12 * sc),
-              decoration: c.panel(status.building ? c.clock : c.cyan, radius: 10, glow: false)
-                  .copyWith(color: c.cardBg),
-              child: BuildPanel(status: status),
-            )
-          else
-            GestureDetector(
-              onTap: () => showSoon(context, 'Lokasi BOARD'),
-              child: Container(
-                padding: EdgeInsets.all(12 * sc),
-                decoration: c.panel(c.textMuted, radius: 10, glow: false),
-                child: Row(children: [
-                  Icon(Icons.dns_outlined, size: 18 * sc, color: c.textDim),
-                  SizedBox(width: 8 * sc),
-                  Expanded(
-                    child: Text('Semua socket kepake. Lokasi berikutnya (BOARD): segera.',
-                        style: Tokens.ui(size: 12 * sc, color: c.textDim)),
-                  ),
-                ]),
-              ),
-            ),
+          page,
           if (Prestige.reached3nm(v.s)) ...[
             SizedBox(height: 12 * sc),
             const ReleaseCard(),
@@ -111,6 +121,218 @@ class BoardScreen extends ConsumerWidget {
         ]),
       ),
     ]);
+  }
+
+  Widget _chipPage(BuildContext context, GameView v, BuildStatus? status, void Function(int) open) {
+    final c = context.rig;
+    final sc = context.sc;
+    final chipStatus = status != null && status.chip < Balance.chipSockets ? status : null;
+    final locStatus = status != null && status.chip >= Balance.chipSockets ? status : null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: EdgeInsets.all(10 * sc),
+        decoration: c.panel(c.cyan, radius: 12, glow: false),
+        child: CustomPaint(
+          painter: _BusPainter(c.cyan.withValues(alpha: 0.35), 1.5 * sc),
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 14 * sc,
+            crossAxisSpacing: 14 * sc,
+            childAspectRatio: 1.05,
+            children: [
+              for (var i = 0; i < Balance.chipSockets; i++)
+                _Socket(
+                  index: i,
+                  state: BuildStatus.socket(v.s, i),
+                  chip: v.s.chips[i],
+                  prevLabel: i > 0 ? v.s.chips[i - 1].node.label : '',
+                  active: i == v.s.activeChip,
+                  outTok: v.snap.forChip(i)?.servedTok ?? 0,
+                  status: chipStatus?.chip == i ? chipStatus : null,
+                  onTap: () => open(i),
+                ),
+            ],
+          ),
+        ),
+      ),
+      SizedBox(height: 12 * sc),
+      if (chipStatus != null || locStatus != null)
+        Container(
+          padding: EdgeInsets.all(12 * sc),
+          decoration: c.panel((chipStatus ?? locStatus)!.building ? c.clock : c.cyan, radius: 10, glow: false)
+              .copyWith(color: c.cardBg),
+          child: BuildPanel(status: (chipStatus ?? locStatus)!),
+        )
+      else
+        Container(
+          padding: EdgeInsets.all(12 * sc),
+          decoration: c.panel(c.textMuted, radius: 10, glow: false),
+          child: Row(children: [
+            Icon(Icons.dns_outlined, size: 18 * sc, color: c.textDim),
+            SizedBox(width: 8 * sc),
+            Expanded(
+              child: Text('Semua socket kepake. Lanjut ke lokasi lewat tab GPU di atas.',
+                  style: Tokens.ui(size: 12 * sc, color: c.textDim)),
+            ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+class _LocTab extends StatelessWidget {
+  const _LocTab({required this.label, required this.active, required this.locked, required this.onTap});
+  final String label;
+  final bool active;
+  final bool locked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.rig;
+    final sc = context.sc;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 30 * sc,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? c.cyan : c.cardBg,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: active ? c.cyan : c.cardBorder, width: 1.5),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (locked) ...[
+            Icon(Icons.lock_outline, size: 11 * sc, color: active ? c.bg : c.textMuted),
+            SizedBox(width: 3 * sc),
+          ],
+          Text(label,
+              style: Tokens.mono(
+                  size: 11 * sc, color: active ? c.bg : (locked ? c.textMuted : c.text), weight: FontWeight.w800)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// GPU Board page: the board unit, its GPUs and the shared VRAM pool, or what it takes to build it.
+class _GpuPage extends ConsumerWidget {
+  const _GpuPage({
+    required this.chip,
+    required this.index,
+    required this.outTok,
+    required this.status,
+    required this.onOpen,
+  });
+  final ChipState chip;
+  final int index;
+  final double outTok;
+  final BuildStatus? status;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.rig;
+    final sc = context.sc;
+    final s = ref.watch(gameProvider).s;
+    final intro = Text(
+      'Satu papan, sampai 4 GPU. Semua GPU berbagi satu pool VRAM: nambah GPU tanpa nambah VRAM '
+      'bikin tiap GPU kebagian lebih sedikit.',
+      style: Tokens.ui(size: 12 * sc, color: c.textDim),
+    );
+    if (!chip.unlocked) {
+      final st = status;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: EdgeInsets.all(12 * sc),
+          decoration: c.panel(c.hbm, radius: 12, glow: false).copyWith(color: c.cardBg),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Icon(Icons.developer_board, size: 20 * sc, color: c.hbm),
+              SizedBox(width: 6 * sc),
+              Text('GPU BOARD', style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w800)),
+            ]),
+            SizedBox(height: 6 * sc),
+            intro,
+          ]),
+        ),
+        SizedBox(height: 12 * sc),
+        if (st != null)
+          Container(
+            padding: EdgeInsets.all(12 * sc),
+            decoration: c.panel(st.building ? c.clock : c.cyan, radius: 10, glow: false).copyWith(color: c.cardBg),
+            child: BuildPanel(status: st),
+          )
+        else
+          Container(
+            padding: EdgeInsets.all(12 * sc),
+            decoration: c.panel(c.textMuted, radius: 10, glow: false),
+            child: Row(children: [
+              Icon(Icons.lock_outline, size: 18 * sc, color: c.textMuted),
+              SizedBox(width: 8 * sc),
+              Expanded(
+                child: Text('Kebuka setelah 2NM jadi.', style: Tokens.ui(size: 12 * sc, color: c.textDim)),
+              ),
+            ]),
+          ),
+      ]);
+    }
+
+    final cap = Pipeline.capacity(chip, s, throttled: false);
+    final pool = Pipeline.vramTok(chip, s);
+    final need = cap.clusters.fold(0.0, (a, cl) => a + cl.computeTok);
+    final active = s.activeChip == index;
+    return GestureDetector(
+      onTap: onOpen,
+      child: Container(
+        padding: EdgeInsets.all(12 * sc),
+        decoration: c.panel(active ? c.selected : c.hbm, radius: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Text('GPU BOARD', style: Tokens.mono(size: 15 * sc, color: c.text, weight: FontWeight.w800)),
+            const Spacer(),
+            if (active) Caps('AKTIF', color: c.selected, size: 8.5) else Caps('BUKA RIG', color: c.cyan, size: 8.5),
+          ]),
+          SizedBox(height: 10 * sc),
+          SizedBox(height: 90 * sc, child: _MiniCores(chip: chip)),
+          SizedBox(height: 10 * sc),
+          Row(children: [
+            Caps('VRAM POOL', color: c.hbm),
+            const Spacer(),
+            Text('${Fmt.compact(math.min(need, pool))} / ${Fmt.compact(pool)} tok/s',
+                style: Tokens.mono(size: 11 * sc, color: c.text)),
+          ]),
+          SizedBox(height: 4 * sc),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: Row(children: [
+              for (var k = 0; k < cap.clusters.length; k++)
+                Expanded(
+                  flex: math.max(1, (cap.clusters[k].hbmTok / pool * 1000).round()),
+                  child: Container(
+                    height: 8 * sc,
+                    margin: EdgeInsets.only(right: k == cap.clusters.length - 1 ? 0 : 2),
+                    color: c.hbm.withValues(alpha: 1 - 0.18 * k),
+                  ),
+                ),
+            ]),
+          ),
+          SizedBox(height: 4 * sc),
+          Text(
+            need > pool
+                ? 'GPU butuh ${Fmt.compact(need)} tok/s data, VRAM cuma ${Fmt.compact(pool)}. Upgrade VRAM.'
+                : 'VRAM cukup buat semua GPU.',
+            style: Tokens.ui(size: 11 * sc, color: need > pool ? c.bottleneck : c.textMuted),
+          ),
+          SizedBox(height: 8 * sc),
+          Text('${Fmt.compact(outTok)} tok/s', style: Tokens.mono(size: 12 * sc, color: c.textDim, weight: FontWeight.w600)),
+          SizedBox(height: 6 * sc),
+          intro,
+        ]),
+      ),
+    );
   }
 }
 

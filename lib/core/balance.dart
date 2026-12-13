@@ -2,10 +2,23 @@
 //
 // Values are starting points; tune them via balance_sim_test.dart (M9).
 
-enum NodeType { n7, n5, n3, n2 }
+/// Chips (n7..n2), then locations after 2nm (6.18).
+enum NodeType { n7, n5, n3, n2, gpu }
 
 extension NodeTypeLabel on NodeType {
-  String get label => const ['7NM', '5NM', '3NM', '2NM'][index];
+  String get label => const ['7NM', '5NM', '3NM', '2NM', 'GPU'][index];
+
+  /// A location (6.18) rather than a chip socket.
+  bool get isLocation => index >= NodeType.gpu.index;
+
+  /// GPUs share one VRAM pool instead of per-cluster HBM.
+  bool get sharedVram => this == NodeType.gpu;
+
+  /// Letter for this node's "clusters" (C1, G1, ...).
+  String get unitPrefix => this == NodeType.gpu ? 'G' : 'C';
+
+  /// Long name for Board and build cards.
+  String get longName => isLocation ? const {'GPU': 'GPU BOARD'}[label]! : label;
 }
 
 /// Per-node constants (6.5, 6.8, 6.9, 6.10).
@@ -136,14 +149,40 @@ abstract final class Balance {
       costMult: 4e7,
       clockStep: 0.05,
       npuBase: 600,
-      jobBase: 1e6,
+      jobBase: 4e5,
       unlockIncomePerMin: 2000000.0,
       socketPrice: 150000000.0,
+      buildSeconds: 24 * 3600,
+    ),
+    NodeType.gpu: NodeSpec(
+      tokPerReq: 4,
+      tokPerCoreGHz: 180,
+      hbmBase: 0, // shared VRAM pool instead (vramBase)
+      wPerCore: 20,
+      psuBase: 200000,
+      coolBase: 80000,
+      tempLimit: 88,
+      billingPerTok: 60.0,
+      baseDemand: 120000,
+      uplinkBase: 140000,
+      costMult: 1e8,
+      clockStep: 0.05,
+      npuBase: 0,
+      jobBase: 3e7,
+      unlockIncomePerMin: 1e7,
+      socketPrice: 5e9,
       buildSeconds: 24 * 3600,
     ),
   };
 
   static NodeSpec spec(NodeType n) => nodes[n]!;
+
+  /// Number of chip sockets on the first board (7nm..2nm).
+  static const chipSockets = 4;
+
+  // --- 6.18 GPU Board: shared VRAM pool ---
+  static const vramBase = 16000.0;
+  static const vramGrowth = 1.15;
 
   // --- 6.1 pipeline ---
   static const demandGrowthPerJob = 1.45;

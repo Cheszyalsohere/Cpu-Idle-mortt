@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/balance.dart';
+import '../../core/economy/costs.dart';
 import '../../core/economy/format.dart';
 import '../../core/economy/preview.dart';
 import '../../core/models/upgrade.dart';
@@ -76,7 +77,7 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
             child: Row(
               children: [
                 _TabButton(
-                  label: 'C${chip.selectedCluster + 1}',
+                  label: '${chip.node.unitPrefix}${chip.selectedCluster + 1}',
                   active: false,
                   color: c.selected,
                   width: 48,
@@ -113,7 +114,8 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
               child: _UpgradeCard(
                 preview: Preview.of(v.s, v.s.activeChip, ids[i]),
                 cash: v.s.cash,
-                clusterTag: Upgrades.def(ids[i]).scope == UpgradeScope.cluster ? 'C${chip.selectedCluster + 1}' : null,
+                clusterTag: Costs.clusterScoped(chip, ids[i]) ? '${chip.node.unitPrefix}${chip.selectedCluster + 1}' : null,
+                node: chip.node,
                 bottleneck: ids[i] == badged,
                 flash: ids[i] == _flash,
                 onBuy: () => ref.read(gameProvider.notifier).buy(ids[i]),
@@ -253,8 +255,11 @@ class _UpgradeCard extends StatelessWidget {
     required this.clusterTag,
     required this.bottleneck,
     required this.onBuy,
+    this.node = NodeType.n7,
     this.flash = false,
   });
+
+  final NodeType node;
 
   /// Briefly highlighted after a tap on the rig socket.
   final bool flash;
@@ -311,7 +316,9 @@ class _UpgradeCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        p.id == UpgradeId.clusterSlot ? '+ CLUSTER' : upgradeName(p.id),
+                        p.id == UpgradeId.clusterSlot
+                            ? (node.sharedVram ? '+ GPU' : '+ CLUSTER')
+                            : (p.id == UpgradeId.memory && node.sharedVram ? 'VRAM' : upgradeName(p.id)),
                         style: Tokens.ui(size: 12 * sc, color: c.text, weight: FontWeight.w800, letterSpacing: 0.6),
                       ),
                     ),

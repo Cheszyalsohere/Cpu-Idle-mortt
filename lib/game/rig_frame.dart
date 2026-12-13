@@ -1,3 +1,4 @@
+import '../core/sim/pipeline.dart';
 import '../core/balance.dart';
 import '../core/economy/costs.dart';
 import '../core/models/game_state.dart';
@@ -7,16 +8,19 @@ import '../state/game_controller.dart';
 
 /// One cluster as drawn in the rig.
 class ClusterFrame {
-  const ClusterFrame({required this.cores, required this.tok, required this.memoryBound});
+  const ClusterFrame({required this.cores, required this.tok, required this.memoryBound, this.hbmShare = 0});
   final int cores;
   final double tok;
   final bool memoryBound;
+  final double hbmShare;
 }
 
 /// Everything the Flame rig draws, taken from one GameView tick. Immutable.
 class RigFrame {
   const RigFrame({
     required this.clusters,
+    this.unitPrefix = 'C',
+    this.vramPool,
     required this.selected,
     required this.nextClusterPrice,
     required this.clockGHz,
@@ -45,6 +49,18 @@ class RigFrame {
   });
 
   final List<ClusterFrame> clusters;
+
+  /// Letter before cluster numbers (C1, G1, ...).
+  final String unitPrefix;
+
+  /// Shared VRAM pool (GPU Board); null = per-cluster HBM.
+  final double? vramPool;
+
+  /// Each cluster's share of the VRAM pool, 0..1.
+  List<double> get vramShares {
+    final total = clusters.fold(0.0, (a, c) => a + c.hbmShare);
+    return [for (final c in clusters) total <= 0 ? 1 / clusters.length : c.hbmShare / total];
+  }
   final int selected;
 
   /// Price of the next cluster slot, null when 4/4.
@@ -78,7 +94,7 @@ class RigFrame {
   final int npuLv;
   final double npuBusy;
   final double? npuPrice;
-  bool get hasNpuColumn => clusters.length >= Balance.maxClusters;
+  bool get hasNpuColumn => clusters.length >= Balance.maxClusters && npuPrice != null || npuLv > 0;
 
   double get psuLoad => psuCap <= 0 ? 0 : watts / psuCap;
   bool get buffersFull => bufferLoad >= 1;
@@ -136,9 +152,12 @@ class RigFrame {
             cores: chip.clusters[i].cores,
             tok: cap.clusters[i].tok,
             memoryBound: cap.clusters[i].memoryBound,
+            hbmShare: cap.clusters[i].hbmTok,
           ),
       ],
       selected: sel,
+      unitPrefix: chip.node.unitPrefix,
+      vramPool: chip.node.sharedVram ? Pipeline.vramTok(chip, v.s) : null,
       nextClusterPrice: chip.clusters.length >= Balance.maxClusters
           ? null
           : Costs.upgradeCost(chip, UpgradeId.clusterSlot, v.s.research),
@@ -164,7 +183,7 @@ class RigFrame {
       bufferLoad: cap.serviceTok <= 0 ? 1 : needTok / cap.serviceTok,
       npuLv: chip.npuLv,
       npuBusy: a.npuBusy,
-      npuPrice: chip.clusters.length >= Balance.maxClusters
+      npuPrice: chip.clusters.length >= Balance.maxClusters && !chip.node.isLocation
           ? Costs.upgradeCost(chip, UpgradeId.npu, v.s.research)
           : null,
     );

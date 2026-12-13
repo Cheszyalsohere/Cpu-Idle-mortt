@@ -55,7 +55,7 @@ abstract final class SidePanels {
       }
       canvas.drawPath(_wave, p.stroke(c, 1.6));
     }
-    p.label(canvas, 'C${f.selected + 1}', Offset(r.left + 6 * s, r.bottom - 30 * s), p.c.textMuted);
+    p.label(canvas, '${f.unitPrefix}${f.selected + 1}', Offset(r.left + 6 * s, r.bottom - 30 * s), p.c.textMuted);
     p.text(canvas, f.clockGHz.toStringAsFixed(2), Offset(r.left + 6 * s, r.bottom - 21 * s), p.style(13, p.c.text));
     p.label(canvas, 'GHz', Offset(r.right - 6 * s, r.bottom - 17 * s), p.c.textMuted, align: 1);
   }
@@ -64,7 +64,8 @@ abstract final class SidePanels {
     final c = p.c.hbm;
     final s = p.s;
     p.panel(canvas, r, c);
-    p.label(canvas, 'HBM', r.topLeft + Offset(6 * s, 5 * s), c);
+    final vram = f.vramPool != null;
+    p.label(canvas, vram ? 'VRAM' : 'HBM', r.topLeft + Offset(6 * s, 5 * s), c);
 
     // Memory stack: 4 dies seen from slightly above (top face + front face), with a
     // data pulse running down through the layers.
@@ -97,8 +98,22 @@ abstract final class SidePanels {
         }
       }
     }
-    p.label(canvas, 'C${f.selected + 1}', Offset(r.left + 6 * s, r.bottom - 30 * s), p.c.textMuted);
-    p.text(canvas, Fmt.compact(f.hbmTok), Offset(r.left + 6 * s, r.bottom - 21 * s), p.style(13, p.c.text));
+    if (vram) {
+      // One pool bar split by GPU share; the selected GPU's slice is brighter.
+      final bar = Rect.fromLTWH(r.left + 6 * s, r.bottom - 38 * s, r.width - 12 * s, 4 * s);
+      var x = bar.left;
+      final shares = f.vramShares;
+      for (var k = 0; k < shares.length; k++) {
+        final w = bar.width * shares[k];
+        canvas.drawRect(Rect.fromLTWH(x, bar.top, math.max(0, w - 1 * s), bar.height),
+            p.fill(c.withValues(alpha: k == f.selected ? 1 : 0.35)));
+        x += w;
+      }
+    }
+    p.label(canvas, vram ? 'POOL' : '${f.unitPrefix}${f.selected + 1}', Offset(r.left + 6 * s, r.bottom - 30 * s),
+        p.c.textMuted);
+    p.text(canvas, Fmt.compact(vram ? f.vramPool! : f.hbmTok), Offset(r.left + 6 * s, r.bottom - 21 * s),
+        p.style(13, p.c.text));
     p.label(canvas, 'tok/s', Offset(r.right - 6 * s, r.bottom - 17 * s), p.c.textMuted, align: 1);
   }
 

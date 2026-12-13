@@ -111,10 +111,10 @@ class RigGame extends FlameGame {
     for (var i = 0; i < n; i++) {
       if (l.clusterSlot(i, n).contains(pt) || l.bufferSlot(i, n).contains(pt)) return ClusterTap(i);
     }
-    if (l.clusterSlot(n, n).contains(pt)) return SocketTap(npu: n >= 4);
+    if (l.clusterSlot(n, n).contains(pt)) return SocketTap(npu: n >= 4 && frame.hasNpuColumn);
     final targets = <(Rect, String)>[
       (l.clock, 'clock'),
-      (l.hbm, 'hbm'),
+      (l.hbm, frame.vramPool != null ? 'vram' : 'hbm'),
       (l.psu, 'psu'),
       (l.tokenizer, 'tokenizer'),
       (l.queueZone, 'queue'),

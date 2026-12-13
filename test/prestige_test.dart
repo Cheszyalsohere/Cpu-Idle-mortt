@@ -55,7 +55,7 @@ void main() {
     expect(s.cash, Balance.startCash);
     expect(s.building, isNull);
     expect(s.activeChip, 0);
-    expect([for (final c in s.chips) c.unlocked], [true, false, false, false]);
+    expect([for (final c in s.chips) c.unlocked], [true, for (var i = 1; i < NodeType.values.length; i++) false]);
     expect(s.chips[0].clusters.single.cores, Balance.startCores);
     expect(s.chips[0].contractIndex, 0);
     // Kept.

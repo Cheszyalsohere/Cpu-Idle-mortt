@@ -25,7 +25,11 @@ abstract final class Actions {
       case UpgradeId.clock:
         cl.clockLv++;
       case UpgradeId.memory:
-        cl.hbmLv++;
+        if (c.node.sharedVram) {
+          c.vramLv++;
+        } else {
+          cl.hbmLv++;
+        }
       case UpgradeId.clusterSlot:
         c.clusters.add(ClusterState(cores: Balance.newClusterCores));
       case UpgradeId.fan:

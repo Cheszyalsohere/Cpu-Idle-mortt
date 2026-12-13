@@ -20,7 +20,7 @@ abstract final class ClusterPainter {
       final slot = l.clusterSlot(i, n);
       p.text(
         canvas,
-        'C${i + 1} ${f.clusters[i].cores}',
+        '${f.unitPrefix}${i + 1} ${f.clusters[i].cores}',
         Offset(slot.center.dx, l.clusterLabels.top),
         p.style(9.5, i == f.selected ? p.c.selected : p.c.textDim),
         align: 0.5,
@@ -42,7 +42,7 @@ abstract final class ClusterPainter {
       canvas.rotate(-math.pi / 2);
       p.text(
         canvas,
-        'C${n + 1}  ${Fmt.money(f.nextClusterPrice!)}',
+        '${f.unitPrefix}${n + 1}  ${Fmt.money(f.nextClusterPrice!)}',
         Offset.zero,
         p.style(9, p.c.textDim),
         align: 0.5,

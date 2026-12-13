@@ -41,6 +41,7 @@ class GoalStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(gameProvider.select((v) => v.status));
+    final node = ref.watch(gameProvider.select((v) => v.s.chips[v.s.activeChip].node));
     final goalIndex = ref.watch(gameProvider.select((v) => v.s.goalIndex));
     final progress = ref.watch(gameProvider.select((v) => v.s.goalProgress));
     final goal = Goals.at(goalIndex);
@@ -56,10 +57,10 @@ class GoalStrip extends ConsumerWidget {
         child: Row(children: [
           Semantics(
             button: true,
-            label: 'Status rig ${Status.label(status)}',
+            label: 'Status rig ${Status.label(status, node)}',
             child: GestureDetector(
-              onTap: () => showToast(context, Status.advice(status), accent: col, bottom: 236),
-              onLongPress: () => showKamusSheet(context, ref, Status.kamusId(status)),
+              onTap: () => showToast(context, Status.advice(status, node), accent: col, bottom: 236),
+              onLongPress: () => showKamusSheet(context, ref, Status.kamusId(status, node)),
               child: Container(
                 height: 22 * sc,
                 padding: EdgeInsets.symmetric(horizontal: 8 * sc),
@@ -68,7 +69,7 @@ class GoalStrip extends ConsumerWidget {
                   Icon(statusIcon(status), size: 13 * sc, color: c.isDark ? c.bg : Colors.white),
                   SizedBox(width: 4 * sc),
                   Text(
-                    Status.label(status),
+                    Status.label(status, node),
                     style: Tokens.mono(
                       size: 10 * sc,
                       weight: FontWeight.w800,

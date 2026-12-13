@@ -19,7 +19,7 @@ class BuildPanel extends ConsumerWidget {
     final b = status;
     final c = context.rig;
     final sc = context.sc;
-    final node = b.node.label;
+    final node = b.node.longName;
 
     Widget check(bool ok, String label, String value, {double? frac}) => Padding(
           padding: EdgeInsets.only(top: 6 * sc),
@@ -65,7 +65,7 @@ class BuildPanel extends ConsumerWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (!compact)
         Row(children: [
-          Caps('CHIP BERIKUTNYA', color: c.textDim),
+          Caps(b.node.isLocation ? 'LOKASI BERIKUTNYA' : 'CHIP BERIKUTNYA', color: c.textDim),
           const Spacer(),
           Text(node, style: Tokens.mono(size: 14 * sc, color: c.cyan, weight: FontWeight.w800)),
         ]),

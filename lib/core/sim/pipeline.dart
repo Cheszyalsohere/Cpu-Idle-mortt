@@ -91,6 +91,13 @@ abstract final class Pipeline {
 
   static double npuTok(ChipState c) => c.npuLv <= 0 ? 0 : c.spec.npuBase * math.pow(Balance.npuGrowth, c.npuLv - 1);
 
+  /// Total shared VRAM bandwidth of a GPU Board (tok/s).
+  static double vramTok(ChipState c, GameState s) =>
+      Balance.vramBase *
+      math.pow(Balance.vramGrowth, c.vramLv) *
+      (1 + s.research.effect(ResearchId.quantization)) *
+      Cards.slotMult(s, s.chips.indexOf(c), CrewSlot.memory);
+
   static ChipCapacity capacity(ChipState c, GameState s, {required bool throttled}) {
     final spec = c.spec;
     final r = s.research;
@@ -117,6 +124,20 @@ abstract final class Pipeline {
         ),
       );
       watts += w;
+    }
+    // GPU Board: one VRAM pool split by each GPU's compute share (6.18).
+    if (spec.hbmBase <= 0 && c.node.sharedVram) {
+      final pool = vramTok(c, s);
+      final total = clusters.fold(0.0, (a, cl) => a + cl.computeTok);
+      for (var k = 0; k < clusters.length; k++) {
+        final cl = clusters[k];
+        clusters[k] = ClusterCapacity(
+          clockGHz: cl.clockGHz,
+          computeTok: cl.computeTok,
+          hbmTok: total <= 0 ? pool / clusters.length : pool * cl.computeTok / total,
+          watts: cl.watts,
+        );
+      }
     }
 
     final psuCap = spec.psuBase * math.pow(Balance.psuGrowth, c.psuLv) * crew(CrewSlot.power);

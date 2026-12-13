@@ -14,7 +14,7 @@ abstract final class Costs {
     return switch (id) {
       UpgradeId.cores => cl.cores - Balance.startCores,
       UpgradeId.clock => cl.clockLv,
-      UpgradeId.memory => cl.hbmLv,
+      UpgradeId.memory => c.node.sharedVram ? c.vramLv : cl.hbmLv,
       UpgradeId.clusterSlot => c.clusterSlotLv,
       UpgradeId.fan => c.fanLv,
       UpgradeId.radiator => c.radiatorLv,
@@ -25,6 +25,10 @@ abstract final class Costs {
     };
   }
 
+  /// Whether the upgrade applies to the selected cluster (VRAM on a GPU Board is board-wide).
+  static bool clusterScoped(ChipState c, UpgradeId id) =>
+      Upgrades.def(id).scope == UpgradeScope.cluster && !(id == UpgradeId.memory && c.node.sharedVram);
+
   static bool isMaxed(ChipState c, UpgradeId id) {
     final max = Upgrades.def(id).maxLevel;
     return max != null && level(c, id) >= max;
@@ -33,7 +37,7 @@ abstract final class Costs {
   /// Whether the upgrade can be bought at all right now (ignoring cash).
   static bool isAvailable(ChipState c, UpgradeId id) {
     if (!c.unlocked || isMaxed(c, id)) return false;
-    if (id == UpgradeId.npu) return c.clusters.length >= Balance.maxClusters;
+    if (id == UpgradeId.npu) return !c.node.isLocation && c.clusters.length >= Balance.maxClusters;
     return true;
   }
 

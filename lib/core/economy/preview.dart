@@ -80,7 +80,7 @@ abstract final class Preview {
       UpgradeId.radiator => cap.tempLimit,
       UpgradeId.psu => cap.psuCap,
       UpgradeId.uplink => cap.uplinkCap,
-      UpgradeId.memory => cap.clusters[cl].hbmTok,
+      UpgradeId.memory => c.node.sharedVram ? Pipeline.vramTok(c, s) : cap.clusters[cl].hbmTok,
       UpgradeId.queue => Pipeline.queueCap(c).toDouble(),
       UpgradeId.npu => cap.npuTok,
     };

@@ -171,6 +171,36 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('Board GPU tab: build card before, VRAM pool and G labels after', (tester) async {
+    final container = await boot(tester);
+    final g = container.read(gameProvider.notifier).raw;
+    for (var i = 1; i < 4; i++) {
+      g.chips[i].unlocked = true;
+    }
+    g.chips[3].contractIndex = 10;
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byIcon(Icons.arrow_drop_down));
+    await tester.pump();
+    for (final t in ['CHIP', 'GPU', 'RACK', 'HALL']) {
+      expect(find.text(t), findsWidgets, reason: t);
+    }
+    await tester.tap(find.text('GPU').first);
+    await tester.pump();
+    expect(find.text('GPU BOARD'), findsWidgets);
+    expect(find.text('LOKASI BERIKUTNYA'), findsOneWidget);
+    expect(find.textContaining('BUILD GPU BOARD'), findsOneWidget);
+
+    g.chips[4].unlocked = true;
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('VRAM POOL'), findsOneWidget);
+    await tester.tap(find.text('GPU BOARD'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(container.read(gameProvider).s.activeChip, 4);
+    expect(find.text('G1'), findsWidgets);
+    expect(find.text('+ GPU'), findsOneWidget);
+    expect(find.text('GPU'), findsWidgets);
+  });
+
   testWidgets('release model: Board card, hold 2 s, then Lab MODEL tab', (tester) async {
     final container = await boot(tester);
     final g = container.read(gameProvider.notifier).raw;

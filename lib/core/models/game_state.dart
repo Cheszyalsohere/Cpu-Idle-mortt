@@ -223,6 +223,18 @@ Map<String, dynamic> migrateSave(Map<String, dynamic> raw) {
     v = 1;
   }
 
+  // Nodes added later (e.g. GPU Board in M14) are appended locked.
+  final chips = [for (final c in (j['chips'] as List<dynamic>? ?? const [])) Map<String, dynamic>.of(c as Map<String, dynamic>)];
+  for (final n in NodeType.values) {
+    if (!chips.any((c) => c['node'] == n.name)) {
+      chips.add(ChipState(node: n, unlocked: n == NodeType.n7).toJson());
+    }
+  }
+  chips.sort(
+    (a, b) => NodeType.values.byName(a['node'] as String).index - NodeType.values.byName(b['node'] as String).index,
+  );
+  j['chips'] = chips;
+
   j['saveVersion'] = v;
   return j;
 }
