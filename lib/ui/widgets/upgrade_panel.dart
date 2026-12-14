@@ -1,3 +1,6 @@
+import 'rig_dialog.dart';
+import '../../core/economy/bulk.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -53,6 +56,7 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
   @override
   Widget build(BuildContext context) {
     final v = ref.watch(gameProvider);
+    final mode = ref.watch(buyModeProvider);
     final c = context.rig;
     final sc = context.sc;
     final chip = v.s.chips[v.s.activeChip];
@@ -97,6 +101,8 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
                     ),
                   ),
                 ],
+                SizedBox(width: 6 * sc),
+                _BuyModePill(mode: mode),
               ],
             ),
           ),
@@ -112,13 +118,15 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
             itemBuilder: (_, i) => SizedBox(
               width: cardW,
               child: _UpgradeCard(
-                preview: Preview.of(v.s, v.s.activeChip, ids[i]),
+                preview: Preview.of(v.s, v.s.activeChip, ids[i], mode: mode),
                 cash: v.s.cash,
-                clusterTag: Costs.clusterScoped(chip, ids[i]) ? '${chip.node.unitPrefix}${chip.selectedCluster + 1}' : null,
+                clusterTag: Costs.clusterScoped(chip, ids[i])
+                    ? '${chip.node.unitPrefix}${chip.selectedCluster + 1}'
+                    : null,
                 node: chip.node,
                 bottleneck: ids[i] == badged,
                 flash: ids[i] == _flash,
-                onBuy: () => ref.read(gameProvider.notifier).buy(ids[i]),
+                onBuy: () => ref.read(gameProvider.notifier).buy(ids[i], mode),
               ),
             ),
           ),
@@ -295,7 +303,8 @@ class _UpgradeCard extends StatelessWidget {
     final sc = context.sc;
     final p = preview;
     final locked = !p.available && !p.maxed;
-    final canBuy = p.available && cash >= p.price;
+    final reached = p.levels == 0 && !p.maxed && !locked;
+    final canBuy = p.available && !reached && cash >= p.price;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -338,10 +347,10 @@ class _UpgradeCard extends StatelessWidget {
                         p.id == UpgradeId.clusterSlot
                             ? '+ ${node.unitName}'
                             : (p.id == UpgradeId.memory && node.sharedVram
-                                ? 'VRAM'
-                                : p.id == UpgradeId.psu && node.isHall
-                                ? 'GRID'
-                                : upgradeName(p.id)),
+                                  ? 'VRAM'
+                                  : p.id == UpgradeId.psu && node.isHall
+                                  ? 'GRID'
+                                  : upgradeName(p.id)),
                         style: Tokens.ui(size: 12 * sc, color: c.text, weight: FontWeight.w800, letterSpacing: 0.6),
                       ),
                     ),
@@ -352,7 +361,7 @@ class _UpgradeCard extends StatelessWidget {
               Text(
                 p.id == UpgradeId.clusterSlot
                     ? 'PUNYA ${p.current.round()}/${Balance.spec(node).maxClusters}'
-                    : 'LV ${p.level}${p.maxed ? ' · FULL' : ''}',
+                    : 'LV ${p.level}${p.maxed ? ' · FULL' : (p.levels > 1 ? '  +${p.levels}' : '')}',
                 maxLines: 1,
                 style: Tokens.mono(size: 9.5 * sc, color: c.textMuted),
               ),
@@ -393,6 +402,8 @@ class _UpgradeCard extends StatelessWidget {
                     ? 'MAX'
                     : locked
                     ? '${Balance.spec(node).maxClusters} ${node.unitName}'
+                    : reached
+                    ? 'LV ✓'
                     : Fmt.money(p.price),
                 enabled: canBuy,
                 height: 28,
@@ -415,6 +426,156 @@ class _UpgradeCard extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Tap cycles ×1 → ×10 → ×25 → MAX; long-press sets "naikin sampai LV n".
+class _BuyModePill extends ConsumerWidget {
+  const _BuyModePill({required this.mode});
+
+  final BuyMode mode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.rig;
+    final sc = context.sc;
+    final custom = mode.target != null;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        final i = BuyMode.presets.indexOf(mode);
+        ref.read(buyModeProvider.notifier).state = BuyMode.presets[(i + 1) % BuyMode.presets.length];
+      },
+      onLongPress: () => _pickTarget(context, ref),
+      child: Container(
+        width: 46 * sc,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: mode == const BuyMode.count(1) ? Colors.transparent : c.money.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(Tokens.rPill),
+          border: Border.all(color: mode == const BuyMode.count(1) ? c.cardBorder : c.money, width: 1.5),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4 * sc),
+            child: Text(
+              custom ? '→${mode.target}' : mode.label,
+              style: Tokens.mono(
+                size: 11 * sc,
+                weight: FontWeight.w800,
+                color: mode == const BuyMode.count(1) ? c.textDim : c.money,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickTarget(BuildContext context, WidgetRef ref) async {
+    final picked = await showRigDialog<BuyMode>(context, ref, (_) => const _BuyModeDialog());
+    if (picked != null) ref.read(buyModeProvider.notifier).state = picked;
+  }
+}
+
+class _BuyModeDialog extends StatefulWidget {
+  const _BuyModeDialog();
+
+  @override
+  State<_BuyModeDialog> createState() => _BuyModeDialogState();
+}
+
+class _BuyModeDialogState extends State<_BuyModeDialog> {
+  final _ctl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.rig;
+    final sc = context.sc;
+    final target = int.tryParse(_ctl.text.trim());
+    return RigModal(
+      title: 'JUMLAH BELI',
+      color: c.money,
+      showOk: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Sekali tap tombol harga beli berapa level.',
+            textAlign: TextAlign.center,
+            style: Tokens.ui(size: 12 * sc, color: c.textDim),
+          ),
+          SizedBox(height: 10 * sc),
+          Row(
+            children: [
+              for (final m in BuyMode.presets) ...[
+                if (m != BuyMode.presets.first) SizedBox(width: 6 * sc),
+                Expanded(
+                  child: BuyButton(
+                    label: m.label,
+                    enabled: true,
+                    height: 32,
+                    onTap: () {
+                      Navigator.of(context).pop(m);
+                      return false;
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+          SizedBox(height: 14 * sc),
+          Text(
+            'NAIKIN SAMPAI LEVEL',
+            style: Tokens.mono(size: 10 * sc, color: c.textMuted, letterSpacing: 1.2),
+          ),
+          SizedBox(height: 6 * sc),
+          TextField(
+            controller: _ctl,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+            onChanged: (_) => setState(() {}),
+            style: Tokens.mono(size: 16 * sc, color: c.text),
+            cursorColor: c.money,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'mis. 50',
+              hintStyle: Tokens.mono(size: 14 * sc, color: c.textMuted),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(Tokens.rCard),
+                borderSide: BorderSide(color: c.cardBorder, width: 1.5),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(Tokens.rCard),
+                borderSide: BorderSide(color: c.money, width: 1.5),
+              ),
+            ),
+          ),
+          SizedBox(height: 6 * sc),
+          Text(
+            'Tiap kartu langsung naik ke level itu sekali tap (kalau duitnya cukup).',
+            style: Tokens.ui(size: 11 * sc, color: c.textMuted),
+          ),
+          SizedBox(height: 10 * sc),
+          BuyButton(
+            label: target != null && target > 0 ? 'PAKAI LV $target' : 'PAKAI',
+            enabled: target != null && target > 0,
+            height: 38,
+            onTap: () {
+              Navigator.of(context).pop(BuyMode.target(target!));
+              return false;
+            },
+          ),
+        ],
+      ),
     );
   }
 }

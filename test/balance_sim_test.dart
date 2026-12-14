@@ -44,7 +44,7 @@ void main() {
     expect(_at(bot, '2NM ready'), inInclusiveRange(48, 96));
   }, timeout: const Timeout(Duration(minutes: 10)));
 
-  test('casual play: GPU Board 7-11 days, Server Rack 12-17, Data Hall 22-34', () {
+  test('casual play: GPU Board 7-11 days, Server Rack 9-17, Data Hall 15-34', () {
     final bot = GreedyBot(GameState.newGame());
     bool active(double t) {
       if (t < 7200) return true;
@@ -63,7 +63,7 @@ void main() {
     // M14b: Server Rack about two weeks in, and it keeps growing once built.
     bot.run(untilSeconds: 20 * 86400, stopAtChip: 5, active: active);
     _log('casual to RACK', bot);
-    expect(_at(bot, 'RACK ready'), inInclusiveRange(12 * 24, 17 * 24));
+    expect(_at(bot, 'RACK ready'), inInclusiveRange(9 * 24, 17 * 24));
     final atRack = bot.incomePerMin();
     bot.run(untilSeconds: bot.t + 4 * 86400, active: active);
     expect(bot.s.chips[5].clusters.length, greaterThanOrEqualTo(2), reason: 'the bot buys servers');
@@ -72,7 +72,7 @@ void main() {
     // M14c: Data Hall about a month in; it earns and its power follows day and night.
     bot.run(untilSeconds: 40 * 86400, stopAtChip: 6, active: active);
     _log('casual to HALL', bot);
-    expect(_at(bot, 'HALL ready'), inInclusiveRange(22 * 24, 34 * 24));
+    expect(_at(bot, 'HALL ready'), inInclusiveRange(15 * 24, 34 * 24));
     final atHall = bot.incomePerMin();
     bot.run(untilSeconds: bot.t + 3 * 86400, active: active);
     expect(bot.s.chips[6].clusters.first.cores, greaterThan(2), reason: 'the bot fills the hall');

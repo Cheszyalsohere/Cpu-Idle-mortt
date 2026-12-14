@@ -7,6 +7,7 @@
 import 'dart:math' as math;
 
 import '../balance.dart';
+import '../economy/bulk.dart';
 import '../economy/actions.dart';
 import '../economy/costs.dart';
 import '../models/contract.dart';
@@ -109,6 +110,15 @@ class GreedyBot {
       }
       for (final (ci, cl, id, cost) in singles) {
         consider([(ci, cl, id)], cost);
+        // A single fan or PSU level may not lift a throttle or brownout: try a batch.
+        if (enablers.contains(id)) {
+          for (final n in const [5, 20]) {
+            c.selectedCluster = cl;
+            final q = Bulk.quote(s, ci, id, BuyMode.count(n));
+            c.selectedCluster = keepSel;
+            if (q.levels == n) consider([for (var k = 0; k < n; k++) (ci, cl, id)], q.price);
+          }
+        }
       }
       for (final (ci, cl, id, cost) in singles) {
         for (final (_, cl2, id2, cost2) in singles) {

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/balance.dart';
+import '../core/economy/bulk.dart';
 import '../core/economy/actions.dart';
 import '../core/economy/cards.dart';
 import '../core/economy/prestige.dart';
@@ -215,13 +216,13 @@ class GameController extends Notifier<GameView> {
 
   // --- actions ---
 
-  bool buy(UpgradeId id) {
-    final ok = Actions.buyUpgrade(_s, _s.activeChip, id);
-    if (ok) {
+  bool buy(UpgradeId id, [BuyMode mode = const BuyMode.count(1)]) {
+    final n = Bulk.buy(_s, _s.activeChip, id, mode);
+    for (var i = 0; i < n; i++) {
       _goalsDone.addAll(Goals.onBuy(_s, id));
-      _changed();
     }
-    return ok;
+    if (n > 0) _changed();
+    return n > 0;
   }
 
   void selectCluster(int i) {

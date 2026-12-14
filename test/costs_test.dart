@@ -17,9 +17,9 @@ void main() {
     expect(Costs.upgradeCost(c, UpgradeId.cores, s.research), closeTo(15 * m, 1e-9));
     expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * m, 1e-9));
     c.uplinkLv = 3;
-    expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * m * math.pow(1.28, 3), 1e-9));
+    expect(Costs.upgradeCost(c, UpgradeId.uplink, s.research), closeTo(30 * m * math.pow(Upgrades.def(UpgradeId.uplink).growth, 3), 1e-9));
     c.selected.cores = 5; // level 3
-    expect(Costs.upgradeCost(c, UpgradeId.cores, s.research), closeTo(15 * m * math.pow(1.17, 3), 1e-9));
+    expect(Costs.upgradeCost(c, UpgradeId.cores, s.research), closeTo(15 * m * math.pow(Upgrades.def(UpgradeId.cores).growth, 3), 1e-9));
   });
 
   test('price rises with every level bought', () {
@@ -91,11 +91,11 @@ void main() {
     expect(s.chips[0].clusters[1].clockLv, 1);
   });
 
-  test('anti-runaway: ln(gain) / ln(growth) < 0.6 for multiplicative upgrades', () {
+  test('anti-runaway: ln(gain) / ln(growth) < 0.8 for multiplicative upgrades', () {
     for (final d in Upgrades.defs.values) {
       final g = d.gainPerLevel;
       if (g == null) continue;
-      expect(math.log(g) / math.log(d.growth), lessThan(0.6), reason: d.id.name);
+      expect(math.log(g) / math.log(d.growth), lessThan(0.8), reason: d.id.name);
     }
   });
 

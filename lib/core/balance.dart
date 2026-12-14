@@ -125,7 +125,7 @@ abstract final class Balance {
       costMult: 1,
       clockStep: 0.05,
       npuBase: 20,
-      jobBase: 150,
+      jobBase: 500,
       unlockIncomePerMin: 0,
       socketPrice: 0,
       buildSeconds: 0,
@@ -145,7 +145,7 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 60,
       jobBase: 1500,
-      unlockIncomePerMin: 6500,
+      unlockIncomePerMin: 11000,
       socketPrice: 40000,
       buildSeconds: 20 * 60,
     ),
@@ -164,7 +164,7 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 180,
       jobBase: 30000,
-      unlockIncomePerMin: 130000,
+      unlockIncomePerMin: 3e5,
       socketPrice: 5e6,
       buildSeconds: 6 * 3600,
     ),
@@ -183,7 +183,7 @@ abstract final class Balance {
       clockStep: 0.05,
       npuBase: 600,
       jobBase: 4e5,
-      unlockIncomePerMin: 5e6,
+      unlockIncomePerMin: 7e6,
       socketPrice: 4e8,
       buildSeconds: 24 * 3600,
     ),
@@ -387,9 +387,9 @@ abstract final class Balance {
 
   /// Money packs: seconds of total income, with a floor.
   /// Money packs: seconds of total income. The last one is 100× the income per minute shown on top.
-  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0, 10000 * 60.0, 0.0];
-  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4, 5e6, 1e14];
-  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT', '10000× INCOME/MNT', 'PAKET TETAP'];
+  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0, 10000 * 60.0, 0.0, 0.0];
+  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4, 5e6, 1e14, 1e18];
+  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT', '10000× INCOME/MNT', 'PAKET TETAP', 'PAKET TETAP'];
 
   // --- save ---
   static const autosaveSeconds = 15.0;

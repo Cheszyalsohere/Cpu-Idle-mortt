@@ -435,7 +435,7 @@ void main() {
   testWidgets('finishing a job shows a celebration', (tester) async {
     final container = await boot(tester);
     final g = container.read(gameProvider.notifier).raw;
-    g.chips[0].contractProgress = 149.99; // job 0 target = jobBase
+    g.chips[0].contractProgress = Balance.spec(NodeType.n7).jobBase - 0.01; // job 0 target = jobBase
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('JOB SELESAI'), findsOneWidget);

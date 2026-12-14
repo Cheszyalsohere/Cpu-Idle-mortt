@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/economy/bulk.dart';
 import '../core/models/upgrade.dart';
 import 'widgets/bottom_nav.dart';
 
@@ -11,3 +12,6 @@ final labModelTabProvider = StateProvider<bool>((ref) => false);
 
 /// Ask the upgrade panel to open the tab of this upgrade and scroll its card into view.
 final upgradeFocusProvider = StateProvider<UpgradeId?>((ref) => null);
+
+/// Levels bought per tap on an upgrade card (×1 / ×10 / ×25 / MAX / up to LV n).
+final buyModeProvider = StateProvider<BuyMode>((ref) => const BuyMode.count(1));
