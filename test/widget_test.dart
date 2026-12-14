@@ -128,7 +128,7 @@ void main() {
     await tester.pump();
     expect(find.text('TOKO'), findsOneWidget);
 
-    await tester.tap(find.text('AMBIL').at(3)); // first gem pack (+50)
+    await tester.tap(find.text('AMBIL').at(4)); // first gem pack (+50)
     await tester.pump();
     expect(container.read(gameProvider).s.gems, 50);
 
@@ -139,7 +139,7 @@ void main() {
     final container = await boot(tester);
     await tester.tap(find.text('Toko'));
     await tester.pump();
-    await tester.tap(find.text('AMBIL').at(2)); // rare pack (5 cards)
+    await tester.tap(find.text('AMBIL').at(3)); // rare pack (5 cards)
     await tester.pump();
     expect(find.text('PACK LANGKA'), findsWidgets);
     final s = container.read(gameProvider).s;

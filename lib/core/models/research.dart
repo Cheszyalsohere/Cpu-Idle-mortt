@@ -53,15 +53,19 @@ abstract final class Researches {
 }
 
 class ActiveResearch {
-  ActiveResearch(this.id, this.remainingSeconds);
+  ActiveResearch(this.id, this.remainingSeconds, [this.target]);
   final ResearchId id;
   double remainingSeconds;
 
-  Map<String, dynamic> toJson() => {'id': id.name, 'remaining': remainingSeconds};
+  /// Keep researching this until it reaches this level (null = one level).
+  final int? target;
+
+  Map<String, dynamic> toJson() => {'id': id.name, 'remaining': remainingSeconds, 'target': ?target};
 
   static ActiveResearch fromJson(Map<String, dynamic> j) => ActiveResearch(
         ResearchId.values.byName(j['id'] as String),
         (j['remaining'] as num).toDouble(),
+        (j['target'] as num?)?.toInt(),
       );
 }
 

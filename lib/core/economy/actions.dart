@@ -75,7 +75,7 @@ abstract final class Actions {
 
   // --- research (6.7) ---
 
-  static bool startResearch(GameState s, ResearchId id) {
+  static bool startResearch(GameState s, ResearchId id, {int? target}) {
     final r = s.research;
     if (r.active.length >= r.slots) return false;
     if (r.active.any((a) => a.id == id)) return false;
@@ -83,7 +83,8 @@ abstract final class Actions {
     final price = Costs.researchCost(r, id);
     if (s.cash < price) return false;
     s.cash -= price;
-    r.active.add(ActiveResearch(id, Costs.researchSeconds(r, id)));
+    final t = target?.clamp(0, Balance.researchMaxLevel);
+    r.active.add(ActiveResearch(id, Costs.researchSeconds(r, id), t != null && t > r.level(id) + 1 ? t : null));
     return true;
   }
 

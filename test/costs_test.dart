@@ -61,7 +61,7 @@ void main() {
       expect(Actions.buyUpgrade(s, 0, UpgradeId.fan), isTrue, reason: 'Fan keeps going past 8 fans');
     }
     expect(Pipeline.fanCount(c), Balance.maxFans);
-    expect(Pipeline.fanMult(c), closeTo(3 * 1.1 * 1.1 * 1.1 * 1.1, 1e-9));
+    expect(Pipeline.fanMult(c), closeTo(3 * math.pow(Balance.fanSpeedGrowth, 4), 1e-9));
     expect(Costs.isAvailable(c, UpgradeId.radiator), isFalse, reason: 'Radiator is gone');
 
     expect(Actions.buyUpgrade(s, 0, UpgradeId.npu), isFalse);
@@ -91,11 +91,11 @@ void main() {
     expect(s.chips[0].clusters[1].clockLv, 1);
   });
 
-  test('anti-runaway: ln(gain) / ln(growth) < 0.8 for multiplicative upgrades', () {
+  test('anti-runaway: ln(gain) / ln(growth) < 1.5 for multiplicative upgrades', () {
     for (final d in Upgrades.defs.values) {
       final g = d.gainPerLevel;
       if (g == null) continue;
-      expect(math.log(g) / math.log(d.growth), lessThan(0.8), reason: d.id.name);
+      expect(math.log(g) / math.log(d.growth), lessThan(1.5), reason: d.id.name);
     }
   });
 

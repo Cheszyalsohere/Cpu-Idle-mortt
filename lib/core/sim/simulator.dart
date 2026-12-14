@@ -7,6 +7,8 @@
 import 'dart:math' as math;
 
 import '../balance.dart';
+import '../economy/costs.dart';
+import '../economy/unlimited.dart';
 import '../models/chip_state.dart';
 import '../models/cluster_state.dart';
 import '../models/contract.dart';
@@ -96,6 +98,7 @@ abstract final class Simulator {
     }
 
     _advanceTimers(s, dt, events);
+    Unlimited.tick(s, dt);
     s.clockMs += dt * 1000;
     return SimSnapshot(chipSnaps, events);
   }
@@ -238,8 +241,18 @@ abstract final class Simulator {
       a.remainingSeconds -= dt;
       if (a.remainingSeconds <= 0) {
         s.research.active.remove(a);
-        s.research.levels[a.id] = s.research.level(a.id) + 1;
+        final lv = s.research.level(a.id) + 1;
+        s.research.levels[a.id] = lv;
         events.add(SimEvent(SimEventType.researchDone, research: a.id));
+        // Set level: carry on with the next level until the target (paid per level).
+        final t = a.target;
+        if (t != null && lv < t && lv < Balance.researchMaxLevel) {
+          final price = Costs.researchCost(s.research, a.id);
+          if (s.cash >= price) {
+            s.cash -= price;
+            s.research.active.add(ActiveResearch(a.id, Costs.researchSeconds(s.research, a.id), t));
+          }
+        }
       }
     }
 

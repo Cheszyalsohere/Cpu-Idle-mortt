@@ -38,6 +38,7 @@ abstract final class Fmt {
 
   /// Money: $2.84M, $50, $0.12 for tiny values like billing.
   static String money(double v) {
+    if (v >= 1e299) return '\$∞';
     if (v.abs() < 1 && v != 0) return '\$${v.toStringAsFixed(v.abs() < 0.1 ? 3 : 2)}';
     return v < 0 ? '-\$${compact(-v)}' : '\$${compact(v)}';
   }

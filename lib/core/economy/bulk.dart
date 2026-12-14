@@ -39,6 +39,13 @@ class BulkQuote {
 }
 
 abstract final class Bulk {
+  /// Research level a Lab tap aims for from level [lv] (×n = n levels, MAX = 50).
+  static int researchTarget(int lv, int maxLv, BuyMode mode) {
+    if (mode.target != null) return mode.target!.clamp(0, maxLv);
+    if (mode.isMax) return maxLv;
+    return (lv + mode.count!).clamp(0, maxLv);
+  }
+
   /// Safety cap on levels per tap.
   static const maxLevelsPerTap = 1000;
 

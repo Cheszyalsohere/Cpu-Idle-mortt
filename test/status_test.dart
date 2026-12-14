@@ -65,7 +65,7 @@ void main() {
     final s = GameState.newGame();
     final p = Preview.of(s, 0, UpgradeId.clock);
     expect(p.current, 1.0);
-    expect(p.next, closeTo(1.05, 1e-9));
+    expect(p.next, closeTo(1.0 + Balance.spec(NodeType.n7).clockStep, 1e-9));
     expect(p.price, closeTo(40 * Balance.upgradePriceMult, 1e-9));
     expect(s.chips[0].selected.clockLv, 0);
     expect(s.cash, 50);

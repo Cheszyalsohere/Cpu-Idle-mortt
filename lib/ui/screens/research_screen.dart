@@ -13,6 +13,7 @@ import '../nav.dart';
 import '../theme/tokens.dart';
 import '../widgets/build_panel.dart';
 import '../widgets/common.dart';
+import '../widgets/upgrade_panel.dart';
 import '../widgets/screen_header.dart';
 import 'model_lab.dart';
 
@@ -166,6 +167,16 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
             const Caps('SLOT RISET'),
             const Spacer(),
             Caps('${r.active.length} / ${r.slots} JALAN', color: c.cyan),
+            SizedBox(width: 8 * sc),
+            SizedBox(
+              height: 26 * sc,
+              child: BuyModePill(
+                mode: ref.watch(researchModeProvider),
+                provider: researchModeProvider,
+                lead: 'Riset jalan berapa level sekali mulai.',
+                hint: 'Riset lanjut sendiri ke level berikutnya sampai level itu (bayar tiap level).',
+              ),
+            ),
           ]),
           SizedBox(height: 8 * sc),
           for (var i = 0; i < Balance.researchSlotGemCost.length; i++) ...[
@@ -265,7 +276,7 @@ class _Slot extends ConsumerWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(
-              child: Text('${ResearchText.name(a.id)} → LV ${r.level(a.id) + 1}',
+              child: Text('${ResearchText.name(a.id)} → LV ${r.level(a.id) + 1}${a.target != null ? ' / ${a.target}' : ''}',
                   style: Tokens.ui(size: 12.5 * sc, color: c.text, weight: FontWeight.w700)),
             ),
             Icon(Icons.schedule, size: 12 * sc, color: c.textDim),
@@ -364,7 +375,10 @@ class _ResearchCard extends ConsumerWidget {
         SizedBox(height: 2 * sc),
         Row(children: [
           Expanded(
-            child: Text('LV $lv / ${Balance.researchMaxLevel}',
+            child: Text(
+                running && r.active.firstWhere((a) => a.id == id).target != null
+                    ? 'LV $lv → ${r.active.firstWhere((a) => a.id == id).target}'
+                    : 'LV $lv / ${Balance.researchMaxLevel}',
                 maxLines: 1, overflow: TextOverflow.clip, style: Tokens.mono(size: 9.5 * sc, color: c.textMuted)),
           ),
           Icon(Icons.schedule, size: 11 * sc, color: c.textMuted),
@@ -392,7 +406,7 @@ class _ResearchCard extends ConsumerWidget {
           enabled: canStart,
           height: 30,
           onTap: () {
-            final ok = ref.read(gameProvider.notifier).startResearch(id);
+            final ok = ref.read(gameProvider.notifier).startResearch(id, ref.read(researchModeProvider));
             if (ok) showToast(context, '${ResearchText.name(id)} mulai.', accent: c.hbm);
             return false;
           },

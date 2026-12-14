@@ -41,7 +41,7 @@ void main() {
 
     test('PSU brownout scales compute by psuCap / watts', () {
       final s = GameState.newGame();
-      s.chips[0].clusters[0] = ClusterState(cores: 16, clockLv: 10, hbmLv: 20);
+      s.chips[0].clusters[0] = ClusterState(cores: 16, clockLv: 5, hbmLv: 20);
       s.chips[0].fixedDemand = 12.5;
       final cap = Pipeline.capacity(s.chips[0], s, throttled: false);
       // 16 cores * 60 W * 1.5^2 = 2160 W > 1000 W
@@ -106,7 +106,7 @@ void main() {
       final s = GameState.newGame();
       final c = s.chips[0];
       c.psuLv = 20; // plenty of power so watts are not capped
-      c.clusters[0] = ClusterState(cores: 16, clockLv: 6, hbmLv: 30);
+      c.clusters[0] = ClusterState(cores: 16, clockLv: 3, hbmLv: 30);
       // 16 * 60 * 1.3^2 = 1622.4 W; cooling 520 * 1.5 = 780 → 30 + 2.08*40 = 113°
       Simulator.step(s, 120); // let the temperature settle
       expect(c.throttled, isTrue);
@@ -127,7 +127,7 @@ void main() {
       final c = s.chips[0];
       c.psuLv = 20;
       c.contractIndex = 2;
-      c.clusters[0] = ClusterState(cores: 16, clockLv: 6, hbmLv: 30);
+      c.clusters[0] = ClusterState(cores: 16, clockLv: 3, hbmLv: 30);
       final snap = Simulator.step(s, 0.1).forChip(0)!;
       expect(snap.throttled, isTrue);
       expect(snap.capacity.thermalFactor, Balance.throttleFactor);

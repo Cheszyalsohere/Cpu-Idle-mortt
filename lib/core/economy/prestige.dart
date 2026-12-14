@@ -1,5 +1,6 @@
 // Model release (prestige), CLAUDE.md 6.16: Parameters, reset/keep, permanent upgrades. Pure Dart.
 
+import 'unlimited.dart';
 import 'dart:math' as math;
 
 import '../balance.dart';
@@ -98,6 +99,7 @@ abstract final class Prestige {
       ..activeChip = 0
       ..building = null
       ..cash = startCash(s);
+    Unlimited.cancel(s);
     // Crew on chips that are locked again goes back to the pool; AUTO refills.
     for (var i = 1; i < s.collection.chipCrew.length; i++) {
       s.collection.chipCrew[i].clear();

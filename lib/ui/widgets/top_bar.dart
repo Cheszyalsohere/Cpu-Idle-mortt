@@ -143,6 +143,7 @@ class _Wallet extends StatelessWidget {
               SizedBox(width: 5 * sc),
               // Running balance: eases toward the real value each tick (10, animasi lain).
               TweenAnimationBuilder<double>(
+                key: ValueKey(cash >= 1e299),
                 tween: Tween(end: cash),
                 duration: const Duration(milliseconds: 250),
                 builder: (_, value, _) => Text(

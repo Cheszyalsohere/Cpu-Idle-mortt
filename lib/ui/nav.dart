@@ -15,3 +15,6 @@ final upgradeFocusProvider = StateProvider<UpgradeId?>((ref) => null);
 
 /// Levels bought per tap on an upgrade card (×1 / ×10 / ×25 / MAX / up to LV n).
 final buyModeProvider = StateProvider<BuyMode>((ref) => const BuyMode.count(1));
+
+/// Lab: how far a research keeps going on its own (×1 = one level, MAX = LV 50, LV n).
+final researchModeProvider = StateProvider<BuyMode>((ref) => const BuyMode.count(1));

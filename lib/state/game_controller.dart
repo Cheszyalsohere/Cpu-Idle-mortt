@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/balance.dart';
+import '../core/economy/unlimited.dart';
 import '../core/economy/bulk.dart';
 import '../core/economy/actions.dart';
 import '../core/economy/cards.dart';
@@ -241,13 +242,20 @@ class GameController extends Notifier<GameView> {
 
   // --- research (6.7) ---
 
-  bool startResearch(ResearchId id) {
-    final ok = Actions.startResearch(_s, id);
+  bool startResearch(ResearchId id, [BuyMode mode = const BuyMode.count(1)]) {
+    final target = Bulk.researchTarget(_s.research.level(id), Balance.researchMaxLevel, mode);
+    final ok = Actions.startResearch(_s, id, target: target);
     if (ok) {
       _goalsDone.addAll(Goals.onResearchStarted(_s));
       _changed();
     }
     return ok;
+  }
+
+  /// Toko: one minute of unlimited money.
+  void activateUnlimited() {
+    Unlimited.activate(_s);
+    _changed();
   }
 
   bool unlockResearchSlot() {

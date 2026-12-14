@@ -67,41 +67,41 @@ abstract final class Upgrades {
     // fan level = fans - baseFans (2..8 -> 0..6)
     UpgradeId.fan: UpgradeDef(
         id: UpgradeId.fan, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
-        cost0: 60, growth: 1.15, discount: DiscountGroup.thermal, gainPerLevel: 1.10),
+        cost0: 60, growth: 1.15, discount: DiscountGroup.thermal, gainPerLevel: 1.20),
     UpgradeId.radiator: UpgradeDef(
         id: UpgradeId.radiator, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
         cost0: 200, growth: 1.5, discount: DiscountGroup.thermal),
     UpgradeId.psu: UpgradeDef(
         id: UpgradeId.psu, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
-        cost0: 80, growth: 1.26, discount: DiscountGroup.thermal, gainPerLevel: 1.20),
+        cost0: 80, growth: 1.26, discount: DiscountGroup.thermal, gainPerLevel: 1.30),
     UpgradeId.uplink: UpgradeDef(
         id: UpgradeId.uplink, tab: UpgradeTab.ingress, scope: UpgradeScope.node,
-        cost0: 30, growth: 1.20, discount: DiscountGroup.ingress, gainPerLevel: 1.15),
+        cost0: 30, growth: 1.20, discount: DiscountGroup.ingress, gainPerLevel: 1.25),
     UpgradeId.memory: UpgradeDef(
         id: UpgradeId.memory, tab: UpgradeTab.ingress, scope: UpgradeScope.cluster,
-        cost0: 50, growth: 1.20, discount: DiscountGroup.ingress, gainPerLevel: 1.15),
+        cost0: 50, growth: 1.20, discount: DiscountGroup.ingress, gainPerLevel: 1.25),
     UpgradeId.queue: UpgradeDef(
         id: UpgradeId.queue, tab: UpgradeTab.ingress, scope: UpgradeScope.node,
         cost0: 25, growth: 1.3, discount: DiscountGroup.ingress),
     // npu level 0 = none; buying level 1 installs it (needs 4 clusters).
     UpgradeId.chiller: UpgradeDef(
         id: UpgradeId.chiller, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
-        cost0: 100, growth: 1.26, discount: DiscountGroup.thermal, gainPerLevel: 1.20),
+        cost0: 100, growth: 1.26, discount: DiscountGroup.thermal, gainPerLevel: 1.30),
     UpgradeId.solar: UpgradeDef(
         id: UpgradeId.solar, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
-        cost0: 120, growth: 1.20, discount: DiscountGroup.thermal, gainPerLevel: 1.15),
+        cost0: 120, growth: 1.20, discount: DiscountGroup.thermal, gainPerLevel: 1.25),
     UpgradeId.battery: UpgradeDef(
         id: UpgradeId.battery, tab: UpgradeTab.thermal, scope: UpgradeScope.node,
-        cost0: 150, growth: 1.35, discount: DiscountGroup.thermal, gainPerLevel: 1.25),
+        cost0: 150, growth: 1.35, discount: DiscountGroup.thermal, gainPerLevel: 1.40),
     UpgradeId.nic: UpgradeDef(
         id: UpgradeId.nic, tab: UpgradeTab.network, scope: UpgradeScope.cluster,
-        cost0: 40, growth: 1.20, discount: DiscountGroup.ingress, gainPerLevel: 1.15),
+        cost0: 40, growth: 1.20, discount: DiscountGroup.ingress, gainPerLevel: 1.25),
     UpgradeId.netSwitch: UpgradeDef(
         id: UpgradeId.netSwitch, tab: UpgradeTab.network, scope: UpgradeScope.node,
-        cost0: 100, growth: 1.20, discount: DiscountGroup.ingress, gainPerLevel: 1.15),
+        cost0: 100, growth: 1.20, discount: DiscountGroup.ingress, gainPerLevel: 1.25),
     UpgradeId.npu: UpgradeDef(
         id: UpgradeId.npu, tab: UpgradeTab.npu, scope: UpgradeScope.node,
-        cost0: 50, growth: 1.08, discount: DiscountGroup.none, gainPerLevel: 1.05),
+        cost0: 50, growth: 1.08, discount: DiscountGroup.none, gainPerLevel: 1.12),
   };
 
   static UpgradeDef def(UpgradeId id) => defs[id]!;

@@ -105,6 +105,16 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                       showToast(context, 'Semua boost penuh 60 menit.', accent: c.cyan);
                     },
                   ),
+                  _Item(
+                    icon: Icons.all_inclusive,
+                    color: c.money,
+                    big: '∞ 1 MNT',
+                    label: 'UANG UNLIMITED',
+                    onTap: () {
+                      ctl.activateUnlimited();
+                      showToast(context, 'Uang unlimited 1 menit. Borong semua!', accent: c.money);
+                    },
+                  ),
                 ],
               ),
               _Section(

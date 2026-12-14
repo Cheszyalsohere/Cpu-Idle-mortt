@@ -123,7 +123,7 @@ abstract final class Balance {
       baseDemand: 8,
       uplinkBase: 10,
       costMult: 1,
-      clockStep: 0.05,
+      clockStep: 0.10,
       npuBase: 20,
       jobBase: 500,
       unlockIncomePerMin: 0,
@@ -142,7 +142,7 @@ abstract final class Balance {
       baseDemand: 80,
       uplinkBase: 100,
       costMult: 80,
-      clockStep: 0.05,
+      clockStep: 0.10,
       npuBase: 60,
       jobBase: 1500,
       unlockIncomePerMin: 11000,
@@ -161,7 +161,7 @@ abstract final class Balance {
       baseDemand: 900,
       uplinkBase: 1100,
       costMult: 8e3,
-      clockStep: 0.05,
+      clockStep: 0.10,
       npuBase: 180,
       jobBase: 30000,
       unlockIncomePerMin: 3e5,
@@ -180,7 +180,7 @@ abstract final class Balance {
       baseDemand: 10000,
       uplinkBase: 12000,
       costMult: 6e5,
-      clockStep: 0.05,
+      clockStep: 0.10,
       npuBase: 600,
       jobBase: 4e5,
       unlockIncomePerMin: 7e6,
@@ -199,7 +199,7 @@ abstract final class Balance {
       baseDemand: 120000,
       uplinkBase: 140000,
       costMult: 1e8,
-      clockStep: 0.05,
+      clockStep: 0.10,
       npuBase: 0,
       jobBase: 1e7,
       unlockIncomePerMin: 1.6e8,
@@ -218,7 +218,7 @@ abstract final class Balance {
       baseDemand: 1.5e6,
       uplinkBase: 1.8e6,
       costMult: 3e9,
-      clockStep: 0.05,
+      clockStep: 0.10,
       npuBase: 0,
       jobBase: 2e7,
       unlockIncomePerMin: 5e8,
@@ -239,7 +239,7 @@ abstract final class Balance {
       baseDemand: 2e7,
       uplinkBase: 2.4e7,
       costMult: 1e11,
-      clockStep: 0.05,
+      clockStep: 0.10,
       npuBase: 0,
       jobBase: 1e8,
       unlockIncomePerMin: 1.8e10,
@@ -257,26 +257,26 @@ abstract final class Balance {
 
   // --- 6.18 GPU Board: shared VRAM pool ---
   static const vramBase = 16000.0;
-  static const vramGrowth = 1.15;
+  static const vramGrowth = 1.25;
 
   // --- 6.18 Server Rack: network ---
   /// Share of tokens that must cross between servers.
   static const crossShare = 0.35;
   static const nicBase = 1500.0;
-  static const nicGrowth = 1.15;
+  static const nicGrowth = 1.25;
   static const switchBase = 2500.0;
-  static const switchGrowth = 1.15;
+  static const switchGrowth = 1.25;
 
   // --- 6.18 Data Hall: grid + solar + battery, chiller; follows the phone clock ---
   /// Grid power uses the PSU upgrade (×1.20/lv) on the node's psuBase.
   static const solarBaseW = 1200.0;
-  static const solarGrowth = 1.15;
+  static const solarGrowth = 1.25;
   static const batteryBaseWh = 1500.0;
-  static const batteryGrowth = 1.25;
+  static const batteryGrowth = 1.40;
 
   /// Battery can deliver its full charge in this many hours (C/2).
   static const batteryHours = 2.0;
-  static const chillerGrowth = 1.20;
+  static const chillerGrowth = 1.30;
 
   /// Chiller loses 2% capacity per °C of outside air above 25 °C.
   static const chillerPerDegree = 0.02;
@@ -298,17 +298,17 @@ abstract final class Balance {
   static const trafficBurstDecay = 6.0;
   static const trafficLullChance = 0.05;
   static const trafficLull = 0.55;
-  static const uplinkGrowth = 1.15;
+  static const uplinkGrowth = 1.25;
   static const clockBaseGHz = 1.0;
-  static const hbmGrowth = 1.15;
-  static const psuGrowth = 1.20;
+  static const hbmGrowth = 1.25;
+  static const psuGrowth = 1.30;
   static const coolingPerFan = 0.25;
   static const tempBase = 30.0;
   static const tempScale = 40.0;
   static const radiatorStep = 3.0; // legacy: Radiator is gone, levels move to Fan on load
 
   /// After 8 fans, every Fan level spins them faster: cooling ×1.10.
-  static const fanSpeedGrowth = 1.10;
+  static const fanSpeedGrowth = 1.20;
   static const throttleHysteresis = 8.0;
   static const throttleFactor = 0.55;
 
@@ -339,7 +339,7 @@ abstract final class Balance {
 
   // --- 6.10 NPU ---
   static const aiShare = 0.30;
-  static const npuGrowth = 1.05;
+  static const npuGrowth = 1.12;
 
   // --- 6.14 boosts ---
   static const boostAddSeconds = 5 * 60.0;
@@ -387,9 +387,15 @@ abstract final class Balance {
 
   /// Money packs: seconds of total income, with a floor.
   /// Money packs: seconds of total income. The last one is 100× the income per minute shown on top.
-  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0, 10000 * 60.0, 0.0, 0.0];
-  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4, 5e6, 1e14, 1e18];
-  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT', '10000× INCOME/MNT', 'PAKET TETAP', 'PAKET TETAP'];
+  /// Toko: unlimited money lasts this long.
+  static const unlimitedSeconds = 60.0;
+
+  /// Cash shown while unlimited money runs (refilled every step).
+  static const unlimitedCash = 1e300;
+
+  static const shopMoneySeconds = [5 * 60.0, 3600.0, 4 * 3600.0, 100 * 60.0, 10000 * 60.0, 0.0, 0.0, 0.0];
+  static const shopMoneyMin = [1e3, 1e4, 1e5, 5e4, 5e6, 1e14, 1e18, 1e24];
+  static const shopMoneyLabels = ['5 MNT INCOME', '1 JAM INCOME', '4 JAM INCOME', '100× INCOME/MNT', '10000× INCOME/MNT', 'PAKET TETAP', 'PAKET TETAP', 'PAKET TETAP'];
 
   // --- save ---
   static const autosaveSeconds = 15.0;

@@ -43,6 +43,9 @@ class GameState {
     this.pendingOfflineSeconds = 0,
     this.pendingOfflineTokens = 0,
     this.lastSeenMs = 0,
+    this.unlimitedLeft = 0,
+    this.unlimitedStash = 0,
+    this.unlimitedLifeStart = 0,
     double? clockMs,
     this.saveVersion = currentSaveVersion,
   }) : boostRemaining = boostRemaining ?? {},
@@ -101,6 +104,14 @@ class GameState {
   double clockMs;
   int saveVersion;
 
+  /// Unlimited money (Toko): seconds left, real cash parked while it runs, and
+  /// lifetimeEarned when it started (income earned meanwhile is kept).
+  double unlimitedLeft;
+  double unlimitedStash;
+  double unlimitedLifeStart;
+
+  bool get unlimitedActive => unlimitedLeft > 0;
+
   bool boostActive(BoostType t) => (boostRemaining[t] ?? 0) > 0;
 
   /// Money that counts as earned (lifetime and this run, for model release P).
@@ -130,6 +141,9 @@ class GameState {
     pendingOfflineSeconds: pendingOfflineSeconds,
     pendingOfflineTokens: pendingOfflineTokens,
     lastSeenMs: lastSeenMs,
+    unlimitedLeft: unlimitedLeft,
+    unlimitedStash: unlimitedStash,
+    unlimitedLifeStart: unlimitedLifeStart,
     clockMs: clockMs,
     saveVersion: saveVersion,
   );
@@ -157,6 +171,9 @@ class GameState {
     'pendingOfflineTokens': pendingOfflineTokens,
     'lastSeenMs': lastSeenMs,
     'clockMs': clockMs,
+    'unlimitedLeft': unlimitedLeft,
+    'unlimitedStash': unlimitedStash,
+    'unlimitedLifeStart': unlimitedLifeStart,
   };
 
   /// Parses a save of any known version (migrating first).
@@ -189,6 +206,9 @@ class GameState {
       pendingOfflineSeconds: d('pendingOfflineSeconds'),
       pendingOfflineTokens: d('pendingOfflineTokens'),
       lastSeenMs: (j['lastSeenMs'] as num? ?? 0).toInt(),
+      unlimitedLeft: d('unlimitedLeft'),
+      unlimitedStash: d('unlimitedStash'),
+      unlimitedLifeStart: d('unlimitedLifeStart'),
       clockMs: (j['clockMs'] as num? ?? j['lastSeenMs'] as num? ?? 0).toDouble(),
       saveVersion: GameState.currentSaveVersion,
     );

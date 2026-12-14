@@ -102,7 +102,7 @@ class _UpgradePanelState extends ConsumerState<UpgradePanel> {
                   ),
                 ],
                 SizedBox(width: 6 * sc),
-                _BuyModePill(mode: mode),
+                BuyModePill(mode: mode, provider: buyModeProvider),
               ],
             ),
           ),
@@ -431,10 +431,19 @@ class _UpgradeCard extends StatelessWidget {
 }
 
 /// Tap cycles ×1 → ×10 → ×25 → MAX; long-press sets "naikin sampai LV n".
-class _BuyModePill extends ConsumerWidget {
-  const _BuyModePill({required this.mode});
+class BuyModePill extends ConsumerWidget {
+  const BuyModePill({
+    super.key,
+    required this.mode,
+    required this.provider,
+    this.hint = 'Tiap kartu langsung naik ke level itu sekali tap (kalau duitnya cukup).',
+    this.lead = 'Sekali tap tombol harga beli berapa level.',
+  });
 
   final BuyMode mode;
+  final StateProvider<BuyMode> provider;
+  final String hint;
+  final String lead;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -445,7 +454,7 @@ class _BuyModePill extends ConsumerWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         final i = BuyMode.presets.indexOf(mode);
-        ref.read(buyModeProvider.notifier).state = BuyMode.presets[(i + 1) % BuyMode.presets.length];
+        ref.read(provider.notifier).state = BuyMode.presets[(i + 1) % BuyMode.presets.length];
       },
       onLongPress: () => _pickTarget(context, ref),
       child: Container(
@@ -475,13 +484,15 @@ class _BuyModePill extends ConsumerWidget {
   }
 
   Future<void> _pickTarget(BuildContext context, WidgetRef ref) async {
-    final picked = await showRigDialog<BuyMode>(context, ref, (_) => const _BuyModeDialog());
-    if (picked != null) ref.read(buyModeProvider.notifier).state = picked;
+    final picked = await showRigDialog<BuyMode>(context, ref, (_) => _BuyModeDialog(hint: hint, lead: lead));
+    if (picked != null) ref.read(provider.notifier).state = picked;
   }
 }
 
 class _BuyModeDialog extends StatefulWidget {
-  const _BuyModeDialog();
+  const _BuyModeDialog({required this.hint, required this.lead});
+  final String hint;
+  final String lead;
 
   @override
   State<_BuyModeDialog> createState() => _BuyModeDialogState();
@@ -509,7 +520,7 @@ class _BuyModeDialogState extends State<_BuyModeDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Sekali tap tombol harga beli berapa level.',
+            widget.lead,
             textAlign: TextAlign.center,
             style: Tokens.ui(size: 12 * sc, color: c.textDim),
           ),
@@ -561,7 +572,7 @@ class _BuyModeDialogState extends State<_BuyModeDialog> {
           ),
           SizedBox(height: 6 * sc),
           Text(
-            'Tiap kartu langsung naik ke level itu sekali tap (kalau duitnya cukup).',
+            widget.hint,
             style: Tokens.ui(size: 11 * sc, color: c.textMuted),
           ),
           SizedBox(height: 10 * sc),
